@@ -1,11 +1,11 @@
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
-const {projects,u,pre}=JSON.parse($('#data').textContent)
+const {projects,u,pre,groups}=JSON.parse($('#data').textContent)
 const media=pre+'media/', currentLang=document.documentElement.lang
 const byId=id=>projects.find(p=>p.id===id)
 const box=$('#case'),light=$('#lightbox'),stage=$('.stage')
 const menu=$('#menu'),nav=$('#nav'),langs=$('#langs'),language=$('#language')
-let active='all', limit=9, slide=0, position=0, item, items=[], swipeX,swipeY
+let active='all', subtype='all', limit=9, slide=0, position=0, item, items=[], swipeX,swipeY
 const feature=['bam','nordline','tykho','knock']
 const n=x=>String(x).padStart(2,'0')
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,10 +42,26 @@ function featureStep(dir){
 $('#heroPrev').onclick=()=>featureStep(-1)
 $('#heroNext').onclick=()=>featureStep(1)
 $('#featured').onclick=()=>openCase(feature[slide])
+const subfilters=$('.subfilters')
+function subMenu(){
+  subtype='all'
+  subfilters.replaceChildren()
+  const list=groups[active]
+  subfilters.hidden=!list
+  if(!list)return
+  for(const key of ['all',...Object.keys(list)]){
+    const b=document.createElement('button')
+    b.textContent=u[key]
+    b.dataset.type=key
+    b.onclick=()=>{subtype=key;limit=9;filter()}
+    subfilters.append(b)
+  }
+}
 function filter(){
+  $$('.subfilters button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===subtype)))
   let total=0
   $$('.card').forEach(card=>{
-    const match=active==='all'||card.dataset.cat.split(' ').includes(active)
+    const match=active==='all'||(card.dataset.cat.split(' ').includes(active)&&(subtype==='all'||groups[active][subtype].includes(card.dataset.id)))
     card.hidden=!match||++total>limit
   })
   $('#total').textContent=total
@@ -53,7 +69,7 @@ function filter(){
   $$('.filters button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===active)))
 }
 $$('.filters button').forEach(b=>b.onclick=()=>{
-  active=b.dataset.filter;limit=9;filter()
+  active=b.dataset.filter;limit=9;subMenu();filter()
   if(motion())$('.grid').animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240})
 })
 $('#more').onclick=()=>{
@@ -62,21 +78,51 @@ $('#more').onclick=()=>{
   $$('.card:not([hidden])')[start]?.focus({preventScroll:true})
 }
 filter()
+const thumbs=$('.thumbs')
+function buildThumbs(){
+  thumbs.replaceChildren()
+  thumbs.hidden=items.length<2
+  if(thumbs.hidden)return
+  thumbs.style.setProperty('--cols',Math.min(items.length,items.length>7?5:7))
+  thumbs.style.setProperty('--small-cols',Math.min(items.length,items.length>8?5:4))
+  items.forEach((src,i)=>{
+    const video=src.endsWith('.mp4')
+    const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
+    img.alt=''
+    img.src=video?media+item.id+'-play.webp':media+'thumb/'+src.split('/').pop()
+    caption.textContent=video?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
+    b.classList.toggle('clip',video)
+    b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
+    b.title=caption.textContent
+    b.append(img,caption)
+    b.onclick=()=>{if(i!==position)view(i-position)}
+    thumbs.append(b)
+  })
+}
 function view(dir){
   position=(position+dir+items.length)%items.length
   const src=items[position],video=src.endsWith('mp4')
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
-  stage.classList.toggle('tall',(['mira','olea','tidy','cargo'].includes(item.id)||item.id==='roen'&&[3,5].includes(position))&&!video)
+  stage.classList.toggle('tall',(['mira','olea','tidy'].includes(item.id)||item.id==='roen'&&[3,5].includes(position))&&!video)
   const caption=item.captions?.[position]||''
   const desc=item.title+' · '+(caption||item.sub)
   if(video){
     const el=document.createElement('video')
     el.controls=true;el.playsInline=true;el.preload='metadata'
     el.src=src
-    if(['knock','reels','cabiro','cargo','roen'].includes(item.id))el.poster=media+item.id+'-0.webp'
+    if(item.count===1||item.id==='roen')el.poster=media+item.id+'-0.webp'
     el.setAttribute('aria-label',desc)
-    if(['cabiro','reels'].includes(item.id))el.dataset.portrait='true'
+    if(['cabiro','pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
+    if(item.id==='pulse'){
+      for(const [lang,label] of [['ru','Русский'],['uk','Українська']]){
+        const tr=document.createElement('track')
+        tr.kind=lang==='ru'?'captions':'subtitles'
+        tr.srclang=lang;tr.label=label;tr.src=media+'pulse-'+lang+'.vtt'
+        tr.default=lang==='uk'&&currentLang==='uk'
+        el.append(tr)
+      }
+    }
     if(['cabiro','knock'].includes(item.id)){
       const tr=document.createElement('track')
       tr.kind='captions';tr.srclang=item.id==='knock'?'en':'pl'
@@ -91,7 +137,8 @@ function view(dir){
     img.src=src;img.alt=desc+' · '+u.image+' '+(position+1)
     b.append(img);b.onclick=zoom;stage.append(b)
   }
-  $('.paging span').textContent=(video?u.video+' · '+item.video+'   ':caption?caption+'   ':'')+n(position+1)+' / '+n(items.length)
+  $$('.thumbs button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===position)))
+  $('.paging span').textContent=items.length>1?u.gallery+' · '+(position+1)+' '+u.of+' '+items.length:u.image
   $('#zoom').hidden=video
   $('#mediaPrev').hidden=$('#mediaNext').hidden=items.length===1
   $('.paging').hidden=items.length===1&&video
@@ -118,10 +165,10 @@ stage.addEventListener('touchend',e=>{
   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-swipeY)*1.4)view(dx<0?1:-1)
 },{passive:true})
 function show(p){
-  item=p;position=0
+  item=p;position=p.id==='moru'&&active==='web'?4:0
   items=Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')
   if(p.video){
-    if(['knock','cabiro','reels','cargo'].includes(p.id))items.splice(0,1,media+p.id+'.mp4')
+    if(p.count===1)items.splice(0,1,media+p.id+'.mp4')
     else items.splice(1,0,media+p.id+'.mp4')
   }
   if(p.video&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
@@ -138,12 +185,13 @@ function show(p){
   if(p.demo)$('#demo').href=p.demo
   $('details').hidden=!p.credit;$('details').open=false
   $('details p').textContent=p.credit||''
+  buildThumbs()
   view(0)
   if(!box.open)box.showModal()
   box.scrollTop=0
 }
 function route(){
-  const p=byId(location.hash.replace('#case-',''))
+  const p=byId(location.hash==='#case-reels'?'pauza':location.hash.replace('#case-',''))
   if(p)show(p)
   else{light.close();box.close();stage.replaceChildren()}
 }
@@ -168,6 +216,7 @@ document.addEventListener('keydown',e=>{
   if(box.open){
     if(e.target.tagName!=='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key)&&items.length>1){
       e.preventDefault();view(e.key==='ArrowRight'?1:-1)
+      if(thumbs.contains(e.target))thumbs.children[position]?.focus({preventScroll:true})
     }
   }else if(e.key==='Escape'){
     if(!langs.hidden){dropdown(language,false);language.focus()}
