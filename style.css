@@ -18,7 +18,12 @@ h1,h2,h3,p,dl,dd{margin:0}h2{font-size:clamp(48px,5vw,88px);line-height:1.08;let
 .intro .eyebrow,nav a{text-shadow:0 1px 7px #000}.scene:after{content:"";background:linear-gradient(90deg,rgba(9,8,8,.85),rgba(12,8,7,.55) 31%,transparent 69%),linear-gradient(180deg,#070505a6,transparent 26%,transparent 60%,#080707b8)}
 header{height:99px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff36;flex:none;font-size:15px}
 header.wrap{margin:0 auto}
-.brand{width:78px}.logo{width:69px;height:auto;overflow:visible}
+.brand{width:84px;min-height:44px}.logo{width:78px;height:auto;overflow:visible}
+.bottom>span{display:flex;align-items:center;gap:14px}.bottom .logo{width:44px}
+@media(prefers-reduced-motion:no-preference){
+.brand .spark{transform-origin:70px 8.5px;transition:transform .45s cubic-bezier(.2,.85,.23,1.25)}
+.brand:is(:hover,:focus-visible) .spark{transform:rotate(90deg)}
+}
 nav,.right,.controls,.switch,.workbar,.filters,.label,.social,.bottom,.bar,.paging{display:flex;align-items:center}
 nav{gap:clamp(25px,3vw,60px);position:absolute;left:50%;transform:translateX(-50%)}
 .right{gap:30px}.language{position:relative}
@@ -134,7 +139,7 @@ nav{position:static;transform:none;gap:18px}
 #about{display:block;padding:68px 0}.benefits{margin-top:54px}
 }
 @media(max-width:620px){
-.wrap{width:89%}.hero{min-height:clamp(645px,83svh,795px)}.logo{width:57px}
+.wrap{width:89%}.hero{min-height:clamp(645px,83svh,795px)}.logo{width:62px}.bottom>span{gap:8px}.bottom .logo{width:34px}
 header{height:76px}.right{gap:16px}.talk{display:none}#langs{right:-20px}
 .scene img{object-position:59% 50%}
 .scene:after{background:linear-gradient(90deg,#08050580,transparent 95%),linear-gradient(#08050588,transparent 25%,#120b0888 45%,#090605c4 85%,#090605ee)}
@@ -154,7 +159,7 @@ h1{font-size:16.6vw;margin:20px 0;line-height:.98}
 .grid{grid-template-columns:minmax(0,1fr);gap:30px}
 .label{margin-top:12px}.label span{font-size:14px;margin-top:3px}.cover{border-radius:13px}
 #more{margin-top:36px}
-footer{padding-top:55px}.social{gap:24px}.social .primary{width:100%;max-width:340px}
+footer h2{font-size:min(45px,12.5vw)}footer{padding-top:55px}.social{gap:24px}.social .primary{width:100%;max-width:340px}
 .bottom{margin-top:60px}.bio{margin-top:22px}
 dialog{width:100vw;max-height:100dvh;border-radius:0}
 }
@@ -203,6 +208,7 @@ dialog{width:100vw;max-height:100dvh;border-radius:0}
 }
 @media(max-width:790px){
 .gallery:has(.thumbs:not([hidden])) .stage{height:min(45dvh,61vw)}
+.gallery:has(.thumbs:not([hidden])) .stage:has(video[data-portrait]){height:min(49dvh,96vw)}
 .gallery:has(.thumbs:not([hidden])) .stage.tall{height:min(48dvh,85vw)}
 .thumbs img{height:clamp(48px,14vw,84px)}
 .thumbs .clip:before{top:clamp(24px,7vw,42px)}

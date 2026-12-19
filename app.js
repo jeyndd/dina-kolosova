@@ -84,14 +84,14 @@ function buildThumbs(){
   thumbs.replaceChildren()
   thumbs.hidden=items.length<2
   if(thumbs.hidden)return
-  thumbs.style.setProperty('--cols',Math.min(items.length,items.length>7?5:7))
+  thumbs.style.setProperty('--cols',Math.min(items.length,items.length===8?4:items.length>7?5:7))
   thumbs.style.setProperty('--small-cols',Math.min(items.length,items.length>8?5:4))
   items.forEach((src,i)=>{
     const video=src.endsWith('.mp4')
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
-    img.src=video?media+item.id+'-play.webp':media+'thumb/'+src.split('/').pop()
-    caption.textContent=video?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
+    img.src=video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
+    caption.textContent=video&&!item.formats?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
     b.title=caption.textContent
@@ -112,7 +112,10 @@ function view(dir){
     const el=document.createElement('video')
     el.controls=true;el.playsInline=true;el.preload='metadata'
     el.src=src
-    if(item.count===1||item.id==='roen')el.poster=media+item.id+'-0.webp'
+    if(item.formats){
+      el.poster=src.replace('.mp4','-poster.webp')
+      if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
+    }else if(item.count===1||item.id==='roen')el.poster=media+item.id+'-0.webp'
     el.setAttribute('aria-label',desc)
     if(['cabiro','pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
     if(item.id==='pulse'){
@@ -168,11 +171,14 @@ stage.addEventListener('touchend',e=>{
 function show(p){
   item=p;position=p.id==='moru'&&active==='web'?4:0
   items=Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')
-  if(p.video){
+  if(p.formats){
+    items.unshift(...p.formats.map(name=>media+name+'.mp4'))
+    if(matchMedia('(max-width:620px) and (orientation:portrait)').matches)position=1
+  }else if(p.video){
     if(p.count===1)items.splice(0,1,media+p.id+'.mp4')
     else items.splice(1,0,media+p.id+'.mp4')
   }
-  if(p.video&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
+  if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
   $('#title').textContent=p.title
   $('#sub').textContent=p.sub
