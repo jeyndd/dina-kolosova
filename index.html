@@ -19,9 +19,27 @@
     const target = new URL('./' + locale + '/', location.href)
     target.search = location.search
     target.hash = location.hash
+    document.documentElement.dataset.redirecting = 'true'
     location.replace(target.href)
   }
 })()
+</script>
+<script>
+  // GA4 page views only. Each load has a fresh ID, with no storage or cross-page tracking.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.dataset.redirecting || location.hostname !== 'jeyndd.github.io' || self !== top || navigator.webdriver) return;
+    const now = Date.now();
+    const hit = new URLSearchParams({
+      v: '2', tid: 'G-53MXTPS1VC', en: 'page_view', npa: '1',
+      cid: crypto.getRandomValues(new Uint32Array(2)).join('.'),
+      sid: Math.floor(now / 1000), _p: now,
+      dl: location.origin + location.pathname, dt: document.title
+    });
+    fetch('https://www.google-analytics.com/g/collect?' + hit, {
+      method: 'POST', mode: 'no-cors', credentials: 'omit',
+      referrerPolicy: 'no-referrer', keepalive: true, priority: 'low'
+    }).catch(() => {});
+  }, {once: true});
 </script>
 <title>Дина Колосова — Фронтенд-разработчик и дизайнер</title>
 <meta name="description" content="Портфолио Дины Колосовой. Адаптивные сайты, интерфейсы, 3D-модели, видеомонтаж и графический дизайн."><meta name="theme-color" content="#101011">
