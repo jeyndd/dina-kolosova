@@ -117,7 +117,7 @@ function view(dir){
       if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
     }else if(item.count===1||item.id==='roen')el.poster=media+item.id+'-0.webp'
     el.setAttribute('aria-label',desc)
-    if(['cabiro','pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
+    if(['pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
     if(item.id==='pulse'){
       for(const [lang,label] of [['ru','Русский'],['uk','Українська']]){
         const tr=document.createElement('track')
@@ -127,11 +127,11 @@ function view(dir){
         el.append(tr)
       }
     }
-    if(['cabiro','knock'].includes(item.id)){
+    if(item.id==='knock'){
       const tr=document.createElement('track')
-      tr.kind='captions';tr.srclang=item.id==='knock'?'en':'pl'
+      tr.kind='captions';tr.srclang='en'
       tr.src=media+item.id+'.vtt'
-      tr.label=item.id==='knock'?'English':'Polski'
+      tr.label='English'
       el.append(tr)
     }
     stage.append(el)

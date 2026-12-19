@@ -69,7 +69,7 @@ sup{font-size:.32em;vertical-align:top;line-height:1.7;margin-left:11px;color:va
 .cover{aspect-ratio:1.44;overflow:hidden;border-radius:16px;position:relative;background:#262529}
 .cover img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.25,.7,.2,1)}
 .roen img{object-fit:contain;background:#070f15}
-.whale img{object-position:50% 39%}.cabiro img{object-position:50% 53%}
+.whale img{object-position:50% 39%}
 .knock img,.nordline img,.tykho img{object-position:68% center}
 .cover small{position:absolute;bottom:14px;left:14px;display:flex;align-items:center;gap:7px;border:1px solid #fff4;padding:6px 11px;background:#000b;border-radius:30px;font-size:13px;letter-spacing:0}
 .play{width:14px;height:14px;fill:white}
