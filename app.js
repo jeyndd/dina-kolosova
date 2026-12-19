@@ -24,7 +24,8 @@ document.addEventListener('focusin',e=>{
   if(!e.target.closest('#menu,nav'))dropdown(menu,false)
 })
 $$('#langs a').forEach(a=>a.onclick=()=>{
-  try{localStorage.setItem('dk-language',a.hreflang)}catch{}
+  try{localStorage.setItem('dk-language',a.hreflang)}
+  catch{if(a.hreflang==='ru')a.search='?lang=ru'}
   a.hash=location.hash
 })
 function featureStep(dir){
