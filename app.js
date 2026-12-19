@@ -6,7 +6,7 @@ const byId=id=>projects.find(p=>p.id===id)
 const box=$('#case'),light=$('#lightbox'),stage=$('.stage')
 const menu=$('#menu'),nav=$('#nav'),langs=$('#langs'),language=$('#language')
 let active='all', subtype='all', limit=9, slide=0, position=0, item, items=[], swipeX,swipeY
-const feature=['bam','nordline','tykho','knock']
+const feature=['nordline','tykho','bam','knock']
 const n=x=>String(x).padStart(2,'0')
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches
 function dropdown(el,open){
@@ -32,8 +32,8 @@ function featureStep(dir){
   slide=(slide+dir+feature.length)%feature.length
   const p=byId(feature[slide]),bg=$('#background')
   bg.removeAttribute('srcset')
-  bg.src=media+p.id+(slide?'-hero.webp':'-0.webp')
-  bg.style.objectPosition=slide===3?'73% center':''
+  bg.src=media+p.id+(p.id==='bam'?(innerWidth<=880?'-small.webp':'-0.webp'):'-hero.webp')
+  bg.style.objectPosition=p.id==='knock'?'73% center':''
   if(motion())bg.animate([{opacity:.3},{opacity:1}],{duration:440})
   $('#number').textContent=n(slide+1)
   $('.track').style.setProperty('--offset',slide*100+'%')
@@ -169,7 +169,7 @@ stage.addEventListener('touchend',e=>{
   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-swipeY)*1.4)view(dx<0?1:-1)
 },{passive:true})
 function show(p){
-  item=p;position=p.id==='moru'&&active==='web'?4:0
+  item=p;position=p.id==='moru'&&['all','web'].includes(active)?4:0
   items=Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')
   if(p.formats){
     items.unshift(...p.formats.map(name=>media+name+'.mp4'))
