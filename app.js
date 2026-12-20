@@ -34,7 +34,7 @@ function subMenu(){
     const b=document.createElement('button')
     b.textContent=u[key]
     b.dataset.type=key
-    b.onclick=()=>{subtype=key;limit=9;filter()}
+    b.onclick=()=>selectCategory(active,key)
     subfilters.append(b)
   }
 }
@@ -45,14 +45,41 @@ function filter(){
     const match=active==='all'||(card.dataset.cat.split(' ').includes(active)&&(subtype==='all'||groups[active][subtype].includes(card.dataset.id)))
     card.hidden=!match||++total>limit
   })
+  const cover=$('.moru .cover')
+  const banners=active==='banners'
+  if(banners!==cover.classList.contains('banner-cover')){
+    cover.classList.toggle('banner-cover',banners)
+    cover.querySelector('img').src=media+(banners?'moru-0.webp':'moru.webp')
+  }
+  $('#work-title').textContent=active==='all'?u.allWork:u[active]
   $('#total').textContent=total
   $('#more').hidden=total<=limit
   $$('.filters button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===active)))
 }
-$$('.filters button').forEach(b=>b.onclick=()=>{
-  active=b.dataset.filter;limit=9;subMenu();filter()
+const categories=$$('.filters button').map(b=>b.dataset.filter)
+function selectCategory(key,type='all',fromURL=false){
+  if(active!==key) {
+    active=key
+    subMenu()
+  }
+  subtype=type
+  limit=9
+  filter()
+  if(fromURL)return
+  const hash='#work'+(key==='all'?'':'-'+key)+(type==='all'?'':'-'+type)
+  history.replaceState(null,'',hash)
   if(motion())$('.grid').animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240})
-})
+  const work=$('#work')
+  if(work.getBoundingClientRect().top>50||work.getBoundingClientRect().top< -20)work.scrollIntoView()
+}
+function categoryRoute(){
+  const [,key='all',type='all']=location.hash.match(/^#work(?:-([a-z0-9]+)(?:-([a-zA-Z]+))?)?$/)||[]
+  if(!location.hash.startsWith('#work')||!categories.includes(key))return
+  if(type!=='all'&&!Object.hasOwn(groups[key]||{},type))return
+  if(key!==active||type!==subtype)selectCategory(key,type,true)
+  if(location.hash!=='#work')$('#work').scrollIntoView({behavior:'instant'})
+}
+$$('.filters button').forEach(b=>b.onclick=()=>selectCategory(b.dataset.filter))
 $('#more').onclick=()=>{
   let start=$$('.card:not([hidden])').length
   limit+=9;if(Number($("#total").textContent)-limit<=3)limit+=3;filter()
@@ -180,7 +207,11 @@ function show(p){
 function route(){
   const p=byId(location.hash==='#case-reels'?'pauza':location.hash.replace('#case-',''))
   if(p)show(p)
-  else{light.close();box.close();stage.replaceChildren()}
+  else{
+    const wasOpen=box.open
+    light.close();box.close();stage.replaceChildren()
+    if(!wasOpen)categoryRoute()
+  }
 }
 function openCase(id){
   history.pushState({opened:true},'','#case-'+id)
