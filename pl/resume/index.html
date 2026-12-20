@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script>
+  // GA4 page views only. Each load has a fresh ID, with no storage or cross-page tracking.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.dataset.redirecting || location.hostname !== 'jeyndd.github.io' || self !== top || navigator.webdriver) return;
+    const now = Date.now();
+    const hit = new URLSearchParams({
+      v: '2', tid: 'G-53MXTPS1VC', en: 'page_view', npa: '1',
+      cid: crypto.getRandomValues(new Uint32Array(2)).join('.'),
+      sid: Math.floor(now / 1000), _p: now,
+      dl: location.origin + location.pathname, dt: document.title
+    });
+    fetch('https://www.google-analytics.com/g/collect?' + hit, {
+      method: 'POST', mode: 'no-cors', credentials: 'omit',
+      referrerPolicy: 'no-referrer', keepalive: true, priority: 'low'
+    }).catch(() => {});
+  }, {once: true});
+</script>
+<title>CV · Dina Kolosova</title>
+<meta name="theme-color" content="#101011">
+
+<link rel="canonical" href="https://jeyndd.github.io/dina-kolosova/pl/resume/">
+<link rel="alternate" hreflang="ru" href="https://jeyndd.github.io/dina-kolosova/resume/">
+<link rel="alternate" hreflang="pl" href="https://jeyndd.github.io/dina-kolosova/pl/resume/">
+<link rel="alternate" hreflang="en" href="https://jeyndd.github.io/dina-kolosova/en/resume/">
+<link rel="alternate" hreflang="uk" href="https://jeyndd.github.io/dina-kolosova/uk/resume/">
+<link rel="icon" href="../../icon.svg?v=4">
+<link rel="stylesheet" href="../../style.css?v=7">
+<script defer src="../../navigation.js"></script></head>
+<body class="inner resume" id="top">
+<a class="skip" href="#content">Przejdź do treści</a>
+<header class="wrap"><a class="brand" aria-label="Dina Kolosova" href="../#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg></a>
+<nav id="nav"><a href="../#work">Projekty</a><a href="../#about">O mnie</a><a href="../resume/" aria-current="page">CV</a><a class="mobile-contact" href="../contacts/" >Kontakt</a></nav>
+<div class="right"><div class="language"><button id="language" aria-expanded="false" aria-controls="langs" aria-label="Język · Polski"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2C6 7 6 17 12 22M12 2c6 5 6 15 0 20"/></svg>PL<svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="langs" hidden><a href="../../resume/" lang="ru" hreflang="ru" >Русский</a><a href="../../pl/resume/" lang="pl" hreflang="pl" aria-current="page">Polski</a><a href="../../en/resume/" lang="en" hreflang="en" >English</a><a href="../../uk/resume/" lang="uk" hreflang="uk" >Українська</a></div></div>
+<a href="../contacts/" class="pill talk">Napisz do mnie<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a>
+<button id="menu" class="circle" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button></div></header>
+<main id="content" class="wrap">
+<a class="return" href="../"><svg class="back" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg>Portfolio</a>
+<section class="resume-head">
+<div><div class="eyebrow">CV</div><h1>Dina Kolosova<i>.</i></h1><p>Programistka frontend i projektantka</p></div>
+<a class="pill primary" href="../../cv/Dina-Kolosova-PL.pdf?v=2" type="application/pdf" hreflang="pl" download><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Pobierz CV<small>PDF</small></a></section>
+<div class="resume-body">
+<div class="experience"><h2 class="eyebrow">O mnie</h2><p class="summary">Projektuję i tworzę responsywne strony w JavaScript i React. Buduję narzędzia, które ułatwiają porównywanie produktów, obliczanie kosztów i składanie zamówień.</p>
+<h2 class="eyebrow">Wybrane projekty</h2>
+<article><h3><a href="../#case-nordline">Nordline<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Stworzyłam w React serwis w trzech językach z wyceną transportu i śledzeniem przesyłek. Dla wersji lokalnej przygotowałam backend w Node.js i SQLite z kontrolą dostępu według ról oraz testami automatycznymi.</p></article><article><h3><a href="../#case-tykho">Tykho Studio<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Przygotowałam demo dźwiękowe, które pozwala porównać akustykę pokoju z panelami i bez nich. Kalkulator pokazuje układ i koszt paneli na podstawie wymiarów ściany.</p></article><article><h3><a href="../#case-nos">Nos po vetru<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Stworzyłam dwujęzyczny sklep demonstracyjny. Trasa spaceru decyduje o doborze produktów, a koszyk zapamiętuje wybrane rozmiary i kolory.</p></article><article><h3><a href="../#case-grain">Grain House<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Zaprojektowałam katalog z filtrami według uprawy i wydajności. Dodałam tabelę do porównywania parametrów urządzeń.</p></article>
+<article><h3><a href="../#case-print">Prototypy interfejsów<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Zaprojektowałam prototyp CRM dla drukarni, dialog bota Telegram do zgłoszeń napraw oraz interfejs do porównywania cen według kodu produktu.</p></article><article><h3><a href="../#case-bam">Modelowanie 3D<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Wyrenderowałam sześć ujęć bistro BAM z jednej sceny w Blenderze w silniku Cycles. Przygotowałam też figurkę Roen do druku 3D.</p></article><article><h3><a href="../#case-knock">Montaż i projektowanie<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Zmontowałam krótki dokument The Knock i trzy rolki reklamowe. Dla studia Prostir zaprojektowałam prezentację z dziesięciu slajdów.</p></article></div>
+<aside><section><h2 class="eyebrow">Umiejętności</h2>
+<div><h3>Frontend</h3><p>HTML, CSS, JavaScript, React, Vite, Git. Responsywne strony.</p></div>
+<div><h3>Backend</h3><p>Node.js, Express, REST API, SQLite. Testy automatyczne.</p></div>
+<div><h3>Grafika i wideo</h3><p>Blender, Cycles, STL. Montaż i udźwiękowienie, grafika reklamowa i prezentacje.</p></div></section>
+<section><h2 class="eyebrow">Wykształcenie</h2><div><h3>Informatyka</h3><p>Optima College. Studiuję zdalnie na trzecim roku. Planuję ukończyć naukę w 2028 roku.</p></div></section>
+<section><h2 class="eyebrow">Języki</h2><div><h3>Ukraiński i rosyjski</h3><p>Ojczyste</p></div><div><h3>Angielski i polski</h3><p>Średnio zaawansowany wyższy</p></div><div><h3>Hiszpański</h3><p>Średnio zaawansowany</p></div></section>
+<a class="pill" href="../contacts/">Napisz do mnie<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></aside></div></main>
+<footer class="compact"><div class="wrap bottom"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg>© Dina Kolosova</span><a href="#top">Do góry <svg class="up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></div></footer>
+</body></html>

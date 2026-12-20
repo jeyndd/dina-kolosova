@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="uk"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script>
+  // GA4 page views only. Each load has a fresh ID, with no storage or cross-page tracking.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.dataset.redirecting || location.hostname !== 'jeyndd.github.io' || self !== top || navigator.webdriver) return;
+    const now = Date.now();
+    const hit = new URLSearchParams({
+      v: '2', tid: 'G-53MXTPS1VC', en: 'page_view', npa: '1',
+      cid: crypto.getRandomValues(new Uint32Array(2)).join('.'),
+      sid: Math.floor(now / 1000), _p: now,
+      dl: location.origin + location.pathname, dt: document.title
+    });
+    fetch('https://www.google-analytics.com/g/collect?' + hit, {
+      method: 'POST', mode: 'no-cors', credentials: 'omit',
+      referrerPolicy: 'no-referrer', keepalive: true, priority: 'low'
+    }).catch(() => {});
+  }, {once: true});
+</script>
+<title>Резюме · Діна Колосова</title>
+<meta name="theme-color" content="#101011">
+
+<link rel="canonical" href="https://jeyndd.github.io/dina-kolosova/uk/resume/">
+<link rel="alternate" hreflang="ru" href="https://jeyndd.github.io/dina-kolosova/resume/">
+<link rel="alternate" hreflang="pl" href="https://jeyndd.github.io/dina-kolosova/pl/resume/">
+<link rel="alternate" hreflang="en" href="https://jeyndd.github.io/dina-kolosova/en/resume/">
+<link rel="alternate" hreflang="uk" href="https://jeyndd.github.io/dina-kolosova/uk/resume/">
+<link rel="icon" href="../../icon.svg?v=4">
+<link rel="stylesheet" href="../../style.css?v=7">
+<script defer src="../../navigation.js"></script></head>
+<body class="inner resume" id="top">
+<a class="skip" href="#content">До вмісту</a>
+<header class="wrap"><a class="brand" aria-label="Діна Колосова" href="../#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg></a>
+<nav id="nav"><a href="../#work">Роботи</a><a href="../#about">Про мене</a><a href="../resume/" aria-current="page">Резюме</a><a class="mobile-contact" href="../contacts/" >Контакти</a></nav>
+<div class="right"><div class="language"><button id="language" aria-expanded="false" aria-controls="langs" aria-label="Мова · Українська"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2C6 7 6 17 12 22M12 2c6 5 6 15 0 20"/></svg>UA<svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="langs" hidden><a href="../../resume/" lang="ru" hreflang="ru" >Русский</a><a href="../../pl/resume/" lang="pl" hreflang="pl" >Polski</a><a href="../../en/resume/" lang="en" hreflang="en" >English</a><a href="../../uk/resume/" lang="uk" hreflang="uk" aria-current="page">Українська</a></div></div>
+<a href="../contacts/" class="pill talk">Зв’язатися<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a>
+<button id="menu" class="circle" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button></div></header>
+<main id="content" class="wrap">
+<a class="return" href="../"><svg class="back" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg>Портфоліо</a>
+<section class="resume-head">
+<div><div class="eyebrow">Резюме</div><h1>Діна Колосова<i>.</i></h1><p>Фронтенд-розробниця та дизайнерка</p></div>
+<a class="pill primary" href="../../cv/Dina-Kolosova-UK.pdf?v=2" type="application/pdf" hreflang="uk" download><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Завантажити резюме<small>PDF</small></a></section>
+<div class="resume-body">
+<div class="experience"><h2 class="eyebrow">Про мене</h2><p class="summary">Проєктую та розробляю адаптивні сайти на JavaScript і React. Створюю інструменти, з якими відвідувачі можуть порівняти товари, розрахувати вартість і оформити замовлення.</p>
+<h2 class="eyebrow">Вибрані проєкти</h2>
+<article><h3><a href="../#case-nordline">Nordline<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Розробила тримовний сайт на React із розрахунком тарифів і відстеженням вантажів. Для локальної версії створила сервер на Node.js та SQLite з рольовим доступом і автотестами.</p></article><article><h3><a href="../#case-tykho">Tykho Studio<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Створила звукове демо для порівняння акустики кімнати з панелями й без них. Калькулятор за розмірами стіни показує розкладку панелей і кошторис.</p></article><article><h3><a href="../#case-nos">Nos po vetru<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Створила двомовний демомагазин. Маршрут прогулянки визначає добірку товарів, а кошик зберігає вибрані розміри й кольори.</p></article><article><h3><a href="../#case-grain">Grain House<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Спроєктувала каталог із фільтрами за культурою та продуктивністю. Додала таблицю для порівняння характеристик обладнання.</p></article>
+<article><h3><a href="../#case-print">Прототипи інтерфейсів<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Спроєктувала прототип CRM для друкарні, діалог Telegram-бота для заявок на ремонт і макет звірки цін за артикулом.</p></article><article><h3><a href="../#case-bam">3D-моделювання<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Створила шість ракурсів бістро BAM з однієї сцени у Blender Cycles. Підготувала мініатюру Roen до 3D-друку.</p></article><article><h3><a href="../#case-knock">Монтаж і дизайн<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Змонтувала документальний ролик The Knock і три рекламні Reels. Для Prostir оформила презентацію з десяти слайдів.</p></article></div>
+<aside><section><h2 class="eyebrow">Навички</h2>
+<div><h3>Frontend</h3><p>HTML, CSS, JavaScript, React, Vite, Git. Адаптивна верстка.</p></div>
+<div><h3>Backend</h3><p>Node.js, Express, REST API, SQLite. Автоматизоване тестування.</p></div>
+<div><h3>Графіка й відео</h3><p>Blender, Cycles, STL. Монтаж і саунд-дизайн, рекламні макети та презентації.</p></div></section>
+<section><h2 class="eyebrow">Освіта</h2><div><h3>Комп’ютерні науки</h3><p>Фаховий передвищий коледж «Оптіма». Навчаюся дистанційно на третьому курсі. Планую закінчити коледж у 2028 році.</p></div></section>
+<section><h2 class="eyebrow">Мови</h2><div><h3>Українська та російська</h3><p>Рідні</p></div><div><h3>Англійська та польська</h3><p>Вище середнього</p></div><div><h3>Іспанська</h3><p>Середній</p></div></section>
+<a class="pill" href="../contacts/">Зв’язатися<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></aside></div></main>
+<footer class="compact"><div class="wrap bottom"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg>© Діна Колосова</span><a href="#top">Нагору <svg class="up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></div></footer>
+</body></html>

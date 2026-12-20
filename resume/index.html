@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Only the common entry point negotiates language. Localized URLs stay shareable.
+(() => {
+  const supported = ['ru', 'pl', 'en', 'uk']
+  const query = new URLSearchParams(location.search)
+  const explicit = query.get('lang')
+  let stored
+  try { stored = localStorage.getItem('dk-language') } catch {}
+  const preferences = [...(navigator.languages || []), navigator.language]
+  const browser = preferences.filter(Boolean).map(tag => tag.toLowerCase().split(/[-_]/)[0])
+  const locale = [explicit, stored, ...browser].find(code => supported.includes(code)) || 'en'
+  if (!supported.includes(stored) && !supported.includes(explicit)) {
+    try { localStorage.setItem('dk-language', locale) } catch {}
+  }
+  if (locale !== 'ru') {
+    const target = new URL('../' + locale + '/resume/', location.href)
+    target.search = location.search
+    target.hash = location.hash
+    document.documentElement.dataset.redirecting = 'true'
+    location.replace(target.href)
+  }
+})()
+</script>
+<script>
+  // GA4 page views only. Each load has a fresh ID, with no storage or cross-page tracking.
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.dataset.redirecting || location.hostname !== 'jeyndd.github.io' || self !== top || navigator.webdriver) return;
+    const now = Date.now();
+    const hit = new URLSearchParams({
+      v: '2', tid: 'G-53MXTPS1VC', en: 'page_view', npa: '1',
+      cid: crypto.getRandomValues(new Uint32Array(2)).join('.'),
+      sid: Math.floor(now / 1000), _p: now,
+      dl: location.origin + location.pathname, dt: document.title
+    });
+    fetch('https://www.google-analytics.com/g/collect?' + hit, {
+      method: 'POST', mode: 'no-cors', credentials: 'omit',
+      referrerPolicy: 'no-referrer', keepalive: true, priority: 'low'
+    }).catch(() => {});
+  }, {once: true});
+</script>
+<title>Резюме · Дина Колосова</title>
+<meta name="theme-color" content="#101011">
+
+<link rel="canonical" href="https://jeyndd.github.io/dina-kolosova/resume/">
+<link rel="alternate" hreflang="ru" href="https://jeyndd.github.io/dina-kolosova/resume/">
+<link rel="alternate" hreflang="pl" href="https://jeyndd.github.io/dina-kolosova/pl/resume/">
+<link rel="alternate" hreflang="en" href="https://jeyndd.github.io/dina-kolosova/en/resume/">
+<link rel="alternate" hreflang="uk" href="https://jeyndd.github.io/dina-kolosova/uk/resume/">
+<link rel="icon" href=".././icon.svg?v=4">
+<link rel="stylesheet" href=".././style.css?v=7">
+<script defer src=".././navigation.js"></script></head>
+<body class="inner resume" id="top">
+<a class="skip" href="#content">К содержанию</a>
+<header class="wrap"><a class="brand" aria-label="Дина Колосова" href="../?lang=ru#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg></a>
+<nav id="nav"><a href="../?lang=ru#work">Работы</a><a href="../?lang=ru#about">Обо мне</a><a href="../resume/" aria-current="page">Резюме</a><a class="mobile-contact" href="../contacts/" >Контакты</a></nav>
+<div class="right"><div class="language"><button id="language" aria-expanded="false" aria-controls="langs" aria-label="Язык · Русский"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2C6 7 6 17 12 22M12 2c6 5 6 15 0 20"/></svg>RU<svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="langs" hidden><a href=".././resume/" lang="ru" hreflang="ru" aria-current="page">Русский</a><a href=".././pl/resume/" lang="pl" hreflang="pl" >Polski</a><a href=".././en/resume/" lang="en" hreflang="en" >English</a><a href=".././uk/resume/" lang="uk" hreflang="uk" >Українська</a></div></div>
+<a href="../contacts/" class="pill talk">Связаться<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a>
+<button id="menu" class="circle" aria-label="Меню" aria-controls="nav" aria-expanded="false"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18"/></svg></button></div></header>
+<main id="content" class="wrap">
+<a class="return" href="../?lang=ru"><svg class="back" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg>Портфолио</a>
+<section class="resume-head">
+<div><div class="eyebrow">Резюме</div><h1>Дина Колосова<i>.</i></h1><p>Фронтенд-разработчик и дизайнер</p></div>
+<a class="pill primary" href=".././cv/Dina-Kolosova-RU.pdf?v=2" type="application/pdf" hreflang="ru" download><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать резюме<small>PDF</small></a></section>
+<div class="resume-body">
+<div class="experience"><h2 class="eyebrow">Обо мне</h2><p class="summary">Проектирую и разрабатываю адаптивные сайты на JavaScript и React. Создаю инструменты, с которыми посетители могут сравнить товары, рассчитать стоимость и оформить заказ.</p>
+<h2 class="eyebrow">Избранные проекты</h2>
+<article><h3><a href="../?lang=ru#case-nordline">Nordline<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Разработала трёхъязычный сайт на React с расчётом тарифов и отслеживанием грузов. Для локальной версии создала сервер на Node.js и SQLite с ролевым доступом и автотестами.</p></article><article><h3><a href="../?lang=ru#case-tykho">Tykho Studio<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Сделала звуковое демо для сравнения акустики комнаты с панелями и без них. Калькулятор по размерам стены показывает раскладку панелей и смету.</p></article><article><h3><a href="../?lang=ru#case-nos">Нос по ветру<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Собрала двуязычный демомагазин. Маршрут прогулки определяет подборку товаров, а корзина сохраняет выбранные размеры и цвета.</p></article><article><h3><a href="../?lang=ru#case-grain">Grain House<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Спроектировала каталог с фильтрами по культуре и производительности. Добавила таблицу для сравнения характеристик оборудования.</p></article>
+<article><h3><a href="../?lang=ru#case-print">Прототипы интерфейсов<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Спроектировала CRM для типографии, диалог Telegram-бота для приёма заявок на ремонт и макет сверки цен по артикулу.</p></article><article><h3><a href="../?lang=ru#case-bam">3D-моделирование<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Сделала шесть ракурсов бистро BAM из одной сцены в Blender Cycles. Подготовила миниатюру Roen для 3D-печати.</p></article><article><h3><a href="../?lang=ru#case-knock">Монтаж и дизайн<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></h3><p>Смонтировала документальный ролик The Knock и три рекламных Reels. Для Prostir оформила презентацию из десяти слайдов.</p></article></div>
+<aside><section><h2 class="eyebrow">Навыки</h2>
+<div><h3>Frontend</h3><p>HTML, CSS, JavaScript, React, Vite, Git. Адаптивная вёрстка.</p></div>
+<div><h3>Backend</h3><p>Node.js, Express, REST API, SQLite. Автоматизированное тестирование.</p></div>
+<div><h3>Графика и видео</h3><p>Blender, Cycles, STL. Монтаж и саунд-дизайн, рекламные макеты и презентации.</p></div></section>
+<section><h2 class="eyebrow">Образование</h2><div><h3>Компьютерные науки</h3><p>Колледж «Оптима». Учусь дистанционно на третьем курсе. Планирую закончить колледж в 2028 году.</p></div></section>
+<section><h2 class="eyebrow">Языки</h2><div><h3>Украинский и русский</h3><p>Родные</p></div><div><h3>Английский и польский</h3><p>Выше среднего</p></div><div><h3>Испанский</h3><p>Средний</p></div></section>
+<a class="pill" href="../contacts/">Связаться<svg class="ne" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></aside></div></main>
+<footer class="compact"><div class="wrap bottom"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 40" class="logo" aria-hidden="true"><path fill="#ff612b" fill-rule="evenodd" d="M0 4h14a17 17 0 0 1 0 34H0zm9 8v18h5a9 9 0 0 0 0-18zM32 4h9v14L53 4h11L50 20l14 18H53L41 23v15h-9Z"/><path class="spark" stroke="#ff612b" stroke-width="3.4" d="M70 0v17M61.5 8.5h17M64 2.5l12 12m0-12-12 12"/></svg>© Дина Колосова</span><a href="#top">Наверх <svg class="up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></a></div></footer>
+</body></html>
