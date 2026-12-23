@@ -1,4 +1,35 @@
 'use strict'
+// Scale complete dial parts about the spindle before uploading the shared solid/wire buffers.
+function fitAuraDial(v,tri){
+  let low=32767,high=-32767,span=0
+  for(let i=0;i<v.length;i+=8)if(v[i+3]===5){
+    low=Math.min(low,v[i+2]);high=Math.max(high,v[i+2]);span=Math.max(span,Math.abs(v[i+1]))
+  }
+  // Copper hinge pins and yoke buttons are the fixed landmarks, in mm.
+  const unit=span/50.795
+  if(!unit||Math.abs((high-low)/unit-80.54)>2)return
+  const pivot=[89.524*unit,-16*unit,low+(99.852-52.776)*unit]
+  const roots=new Int32Array(v.length/8).fill(-1)
+  function root(a){
+    while(roots[a]>=0){if(roots[roots[a]]>=0)roots[a]=roots[roots[a]];a=roots[a]}
+    return a
+  }
+  function join(a,b){
+    a=root(a);b=root(b)
+    if(a===b)return
+    if(roots[a]>roots[b])[a,b]=[b,a]
+    roots[a]+=roots[b];roots[b]=a
+  }
+  for(let i=0;i<tri.length;i+=3){join(tri[i],tri[i+1]);join(tri[i],tri[i+2])}
+  const outside=new Uint8Array(roots.length)
+  for(let i=0;i<v.length;i+=8){
+    const x=v[i]/unit,y=v[i+1]/unit,z=(v[i+2]-low)/unit+52.776
+    if(x<82||x>102||y< -27||y> -6||z<92||z>112||![2,4,5,6].includes(v[i+3]))outside[root(i/8)]=1
+  }
+  for(let i=0;i<v.length;i+=8)if(!outside[root(i/8)])
+    for(let j=0;j<3;j++)v[i+j]=Math.round(pivot[j]+.79*(v[i+j]-pivot[j]))
+}
+
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const {projects,u,pre,groups}=JSON.parse($('#data').textContent)
 const media=pre+'media/', currentLang=document.documentElement.lang
@@ -304,10 +335,9 @@ function interactive(src,desc){
         vec3 reflected=studio(r);
         if(m==2){
           // BeerвЂ“Lambert attenuation through the measured liquid volume.
-          float level=clamp((.24-P.z)/.91,0.,1.);
+          float level=exp(-13.*(P.z+.20)*(P.z+.20)-31.*P.x*P.x);
           vec3 transmitted=exp(-vec3(1.35,5.36,12.4)*thickness);
-          vec3 backlight=vec3(.26,.15,.061)+vec3(1.7,1.05,.28)*pow(level,3.);
-          backlight*=.56+.44*exp(-4.*P.x*P.x);
+          vec3 backlight=vec3(.15,.063,.018)+vec3(1.65,.83,.18)*level;
           vec3 amber=mix(backlight,bg*.36+backlight*.68,behind.a)*transmitted;
           amber+=vec3(.12,.041,.008)*exp(-abs(P.z-.235)*155.);
           return mix(amber,reflected,F*.76);
@@ -387,8 +417,9 @@ function interactive(src,desc){
           }
           if(m==5){
             float v=sin(dot(P,vec3(24.,19.,12.))+sin(P.z*45.+sin(P.x*47.))+.23*sin(P.y*97.+P.z*82.));
-            c+=vec3(.46,.39,.31)*smoothstep(.977,1.,v);
-            shine=.36;
+            float vein=smoothstep(.975,1.,v);
+            c=mix(vec3(.068,.071,.083),vec3(.98,.72,.31),vein);
+            metal=.96*vein;rough=mix(.21,.14,vein);shine=.48+.4*vein;
           }
           if(m==3||m==4){metal=.9;shine=.85;rough=.20;}
         }else if(model==2){
@@ -444,6 +475,7 @@ function interactive(src,desc){
         const shadow=await fetch(src.replace('.bin','.ao'),{signal:abort.signal}).catch(()=>null)
         const ao=shadow?.ok?new Uint8Array(await shadow.arrayBuffer()):[]
         const v=new Int16Array(data,4,new Uint32Array(data,0,1)[0]*8)
+        if(item.id==='aura')fitAuraDial(v,new Uint32Array(data,4+v.byteLength))
         for(let i=7,j=0;i<v.length;i+=8,j++)v[i]=(ao[j]??230)*128
       }
       if(stopped)return
@@ -634,7 +666,7 @@ function show(p){
   }
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
   if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
-  if(p.tour)items.unshift(media+'arc-view0.jpg',media+'arc-view1.jpg')
+  if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
   if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
   $('#title').textContent=p.title
