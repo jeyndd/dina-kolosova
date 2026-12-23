@@ -109,16 +109,95 @@ function interactive(src,desc){
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
   let yaw=pano?(position?1.57:-.22):sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,drag,count,frame
+  const modes=document.createElement('div')
+  let mode=0,pass,faces,wireVAO,makeWire,glassEnd,liquidEnd,scene,depths
+  modes.className='surfaceModes'
+  if(!pano){
+    modes.setAttribute('role','group')
+    modes.setAttribute('aria-label',u.surface)
+    const labels=[u.materials,'Clay']
+    if(!sculpture)labels.push(u.wire)
+    labels.forEach((label,index)=>{
+      const b=document.createElement('button')
+      b.type='button'
+      if(index===2)b.disabled=true
+      b.textContent=label
+      b.setAttribute('aria-pressed',String(!index))
+      b.onclick=()=>{
+        mode=index
+        for(const el of modes.children)el.setAttribute('aria-pressed',String(el===b))
+        hint.hidden=true
+        draw()
+      }
+      modes.append(b)
+    })
+    stage.after(modes)
+  }
+  function texture(unit,uniform,program){
+    gl.activeTexture(gl.TEXTURE0+unit)
+    const image=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D,image)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+    gl.uniform1i(gl.getUniformLocation(program,uniform),unit)
+    return image
+  }
+  function surface(w,h,resized){
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
+    const triangles=(start,end)=>gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
+    gl.uniform1i(pass,mode)
+    if(mode===2){
+      if(!wireVAO)makeWire()
+      gl.bindVertexArray(wireVAO)
+      gl.drawArrays(gl.TRIANGLES,0,count)
+      gl.bindVertexArray(null)
+    }else if(noir&&mode===0){
+      // Capture the far surfaces, then refract the solids and perfume through each successive layer.
+      function capture(unit,image){
+        gl.activeTexture(gl.TEXTURE0+unit)
+        gl.bindTexture(gl.TEXTURE_2D,image)
+        if(resized||!image.allocated){
+          gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,w,h,0)
+          image.allocated=true
+        }else gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h)
+      }
+      gl.uniform1i(pass,4)
+      gl.clearDepth(0)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.depthFunc(gl.GREATER)
+      gl.colorMask(true,false,false,true)
+      triangles(0,glassEnd)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.colorMask(false,true,false,true)
+      triangles(glassEnd,liquidEnd)
+      gl.colorMask(true,true,true,true)
+      capture(1,depths)
+      gl.clearDepth(1)
+      gl.depthFunc(gl.LESS)
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      gl.uniform1i(pass,5)
+      triangles(liquidEnd,count)
+      gl.uniform1i(pass,0)
+      capture(0,scene)
+      triangles(glassEnd,liquidEnd)
+      capture(0,scene)
+      triangles(0,glassEnd)
+      triangles(liquidEnd,count)
+    }else triangles(0,count)
+  }
+
   const abort=new AbortController()
   const observer=new ResizeObserver(draw)
   releaseViewer=()=>{
-    stopped=true;abort.abort();observer.disconnect();cancelAnimationFrame(frame)
+    modes.remove();stopped=true;abort.abort();observer.disconnect();cancelAnimationFrame(frame)
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
   }
   function fail(err){
     if(stopped)return
     console.warn(err)
-    cv.remove()
+    modes.remove();cv.remove()
     const img=new Image()
     img.src=media+item.id+'-0.webp';img.alt=item.title
     stage.prepend(img);hint.textContent=u.unavailable
@@ -130,12 +209,13 @@ function interactive(src,desc){
       const r=Math.min(Math.max(devicePixelRatio,1.5),2)
       const w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r)
       if(!w||!h)return
-      if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+      const resized=cv.width!==w||cv.height!==h
+      if(resized){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.uniform4f(camera,yaw,pitch,w/h,Math.min(w/h,1))
       if(pano)gl.drawArrays(gl.TRIANGLES,0,3)
-      else gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)
+      else surface(w,h,resized)
     })
   }
   let camera
@@ -157,6 +237,8 @@ function interactive(src,desc){
       }`:`
       layout(location=0) in vec4 pos;
       layout(location=1) in vec4 normal;
+      out vec3 bary;
+      flat out int sides;
       out float occlusion;
       out vec3 N,P,Q;
       flat out int m;
@@ -166,6 +248,9 @@ function interactive(src,desc){
         return vec3(v.x*cos(a)+v.y*sin(a),v.z*cos(b)-z*sin(b),z*cos(b)+v.z*sin(b));
       }
       void main(){
+        bary=vec3(0.);
+        bary[gl_VertexID%3]=1.;
+        sides=int(normal.w);
         P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
         vec3 q=turn(P);Q=q;
         gl_Position=vec4(q.xy*cam.w*${sculpture?'1.00':'0.98'}/vec2(cam.z,1.),-q.z*.7,1.);
@@ -179,6 +264,8 @@ function interactive(src,desc){
         color=texture(tex,vec2(fract(.5+(cam.x+atan(d.x,d.z))/6.2831853),.5-asin(clamp(d.y,-1.,1.))/3.14159265));
       }`:`
       in vec3 N,P,Q;
+      in vec3 bary;
+      flat in int sides;
       in float occlusion;
       flat in int m;
       const int model=${['aura','noir','whale','roen'].indexOf(item.id)};
@@ -193,12 +280,91 @@ function interactive(src,desc){
       float grain(vec3 p){
         p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
       }
+      uniform int pass;
+      uniform sampler2D underlay,backDepth;
+      vec3 studio(vec3 d){
+        vec3 env=vec3(.034,.032,.031)+vec3(.095,.078,.057)*smoothstep(-.65,.73,d.y);
+        env+=vec3(2.1,1.94,1.71)*softbox(d,vec3(-.7,.21,.6),vec2(.055,.79),.021);
+        env+=vec3(1.4,1.63,1.95)*softbox(d,vec3(.82,.25,-.48),vec2(.13,.7),.032);
+        env+=vec3(2.5,2.23,1.82)*softbox(d,vec3(.17,1.,.04),vec2(.76,.12),.045);
+        env+=vec3(.96,.69,.4)*softbox(d,vec3(-.38,-.49,-1.),vec2(.72,.085),.04);
+        return env;
+      }
+      vec3 dielectric(vec3 n,vec3 r){
+        vec2 size=vec2(textureSize(underlay,0)),uv=gl_FragCoord.xy/size;
+        vec2 back=texture(backDepth,uv).rg;
+        float thickness=clamp(((m==2?back.g:back.r)-gl_FragCoord.z)/.35,.004,1.85);
+        float ior=m==2?1.36:1.52;
+        float f0=pow((ior-1.)/(ior+1.),2.);
+        float F=f0+(1.-f0)*pow(1.-abs(n.z),5.);
+        vec3 ray=refract(vec3(0,0,-1),n,1./ior);
+        vec2 delta=ray.xy*min(thickness,.25)*.24*cam.w/vec2(cam.z,1.);
+        vec4 behind=texture(underlay,uv+delta);
+        vec3 bg=pow(behind.rgb,vec3(2.2));
+        vec3 reflected=studio(r);
+        if(m==2){
+          // BeerвЂ“Lambert attenuation through the measured liquid volume.
+          float level=clamp((.24-P.z)/.91,0.,1.);
+          vec3 transmitted=exp(-vec3(1.35,5.36,12.4)*thickness);
+          vec3 backlight=vec3(.26,.15,.061)+vec3(1.7,1.05,.28)*pow(level,3.);
+          backlight*=.56+.44*exp(-4.*P.x*P.x);
+          vec3 amber=mix(backlight,bg*.36+backlight*.68,behind.a)*transmitted;
+          amber+=vec3(.12,.041,.008)*exp(-abs(P.z-.235)*155.);
+          return mix(amber,reflected,F*.76);
+        }
+        float wall=clamp(thickness,0.,1.);
+        float grazing=1.-abs(n.z);
+        vec3 opposite=studio(normalize(vec3(-r.x,r.y,-r.z)));
+        vec3 transmitted=mix(vec3(.055,.052,.051)+.10*studio(ray),bg,behind.a);
+        transmitted*=exp(-vec3(.23,.34,.44)*wall);
+        // The heel and shoulders form a thick refractive rim around the inner cavity.
+        vec2 sides=abs(P.xy)/vec2(.511,.27);
+        float across=min(sides.x,sides.y);
+        float face=(1.-smoothstep(.31,.42,P.z))*smoothstep(-.87,-.83,P.z);
+        float heel=exp(-abs(P.z+.806)*58.);
+        float shoulder=exp(-abs(P.z-.315)*68.);
+        float outer=exp(-abs(across-.949)*74.);
+        float inner=exp(-abs(across-.835)*92.);
+        float border=(outer+.56*inner)*face+.48*heel+.36*shoulder;
+        float band=smoothstep(.815,.94,across)*face;
+        transmitted*=1.-.74*band;
+        vec3 caustic=vec3(1.,.82,.58)*border*(.31+.19*r.x);
+        caustic+=vec3(.22,.098,.02)*exp(-abs(P.z+.71)*37.);
+        vec3 gloss=reflected*(F+.052)+opposite*(.012+.055*grazing);
+        return transmitted*(1.-F)+gloss+caustic;
+      }
       void main(){
+        if(pass==5&&m==4&&P.z<.38)discard;
+        if(pass==4){color=vec4(vec3(gl_FragCoord.z),1.);return;}
+
         vec3 n=normalize(N);
         if(n.z<0.)n=-n;
         vec3 r=reflect(normalize(vec3(Q.xy*.29,-1.)),n);
         float edge=pow(1.-n.z,3.);
         float ao=smoothstep(.0,1.,occlusion);
+        if(pass==1||pass==2){
+          float key=max(0.,dot(n,normalize(vec3(-.55,.92,.68))));
+          float fill=max(0.,dot(n,normalize(vec3(.84,.37,.3))));
+          float rim=pow(max(0.,dot(n,normalize(vec3(.67,.58,-.33)))),2.);
+          float diffuse=.24+.57*key+.12*fill+.35*rim;
+          float visibility=mix(.51,1.,ao);
+          if(model==1&&m==1)visibility=.92;
+          float gray=sqrt(diffuse*visibility);
+          if(pass==2){
+            vec3 rate=max(fwidth(bary),vec3(.00001));
+            vec3 d=bary/rate;
+            if((sides&2)==0)d.x=10.;
+            if((sides&4)==0)d.y=10.;
+            if((sides&1)==0)d.z=10.;
+            float distancePx=min(d.x,min(d.y,d.z));
+            float coverage=1.-smoothstep(.15,1.03,distancePx);
+            float base=.48+.46*sqrt(diffuse);
+            color=vec4(mix(vec3(base),vec3(.105,.12,.155),coverage*.84),1.);
+            return;
+          }
+          color=vec4(vec3(1.,.982,.95)*gray,1.);
+          return;
+        }
         vec3 c=paint[clamp(m,0,paint.length()-1)];
         float rough=.56,metal=.0,shine=.24;
         vec3 glow=vec3(0.);
@@ -215,16 +381,9 @@ function interactive(src,desc){
         }else if(model==1){
           rough=.12;shine=.65;
           if(m==1||m==2){
-            vec2 f=abs(P.xy)/vec2(.508,.27);
-            float side=min(f.x,f.y);
-            float height=clamp((P.z+.78)/1.15,0.,1.);
-            float pool=smoothstep(-.76,-.62,P.z)*(1.-smoothstep(.245,.31,P.z))*(1.-smoothstep(.74,.96,side));
-            vec3 honey=mix(vec3(1.25,.38,.025),vec3(.094,.018,.006),pow(height,.32));
-            honey+=vec3(.95,.29,.018)*exp(-abs(P.z+.55)*10.)*(1.-side*.7);
-            glow=honey*pool*(.54+.37*cos(P.x*6.));
-            glow+=vec3(.36,.22,.10)*(.55*exp(-abs(side-.865)*50.)+exp(-abs(P.z+.718)*72.)+.43*exp(-abs(P.z-.278)*110.));
-            glow+=vec3(.12,.08,.045)*smoothstep(.87,1.,side);
-            shine=.62;rough=.085;ao=.84;
+            vec3 light=dielectric(n,r);
+            color=vec4(pow(clamp(light,0.,1.),vec3(1./2.2)),1.);
+            return;
           }
           if(m==5){
             float v=sin(dot(P,vec3(24.,19.,12.))+sin(P.z*45.+sin(P.x*47.))+.23*sin(P.y*97.+P.z*82.));
@@ -258,7 +417,6 @@ function interactive(src,desc){
         lit*=mix(.22,1.,ao);
         lit+=glow;
         if(model==0&&m==3)lit*=.56+.46*smoothstep(-.38,.49,Q.y-Q.x*.32);
-        if(model==1&&m==1)lit+=vec3(.65,.47,.29)*exp(-90.*abs(abs(P.x)-.47))*(.6+.4*sin(P.z*5.));
         lit=max(vec3(.0001),lit);
         color=vec4(pow((lit*(2.51*lit+.03))/(lit*(2.43*lit+.59)+.14),vec3(.47)),1.);
       }
@@ -297,10 +455,56 @@ function interactive(src,desc){
         gl.enableVertexAttribArray(i)
         gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
       }
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+      faces=gl.createBuffer()
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
       const indices=new Uint32Array(data,end)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
       count=indices.length
+      pass=gl.getUniformLocation(program,'pass')
+      if(noir){
+        const points=new Int16Array(data,4,(end-4)/2)
+        glassEnd=indices.findIndex(i=>points[i*8+3]!==1)
+        liquidEnd=indices.findIndex(i=>points[i*8+3]>2)
+        scene=texture(0,'underlay',program)
+        depths=texture(1,'backDepth',program)
+      }
+      if(!sculpture){
+        const button=modes.lastElementChild
+        button.disabled=true
+        // One bit per triangle side, keyed to the evaluated Blender polygon loops.
+        fetch(src.replace('.bin','.edges'),{signal:abort.signal})
+          .then(res=>res.arrayBuffer()).then(data=>{
+            if(stopped)return
+            const mask=new Uint8Array(data)
+            if(mask.length!==Math.ceil(count/8))throw Error('Edge mask mismatch')
+            // Expand only on demand. Each triangle carries the three original edge flags.
+            makeWire=()=>{
+              const source=new Int16Array(indices.buffer,4,(end-4)/2)
+              const expanded=new Int16Array(count*8)
+              for(let j=0;j<count;j+=3){
+                let bits=0
+                for(let k=0;k<3;k++){
+                  const at=j+k
+                  bits|=((mask[at>>3]>>(at&7))&1)<<k
+                  const offset=indices[at]*8
+                  for(let i=0;i<7;i++)expanded[at*8+i]=source[offset+i]
+                }
+                expanded[j*8+7]=expanded[j*8+15]=expanded[j*8+23]=bits
+              }
+              wireVAO=gl.createVertexArray()
+              gl.bindVertexArray(wireVAO)
+              gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+              gl.bufferData(gl.ARRAY_BUFFER,expanded,gl.STATIC_DRAW)
+              for(const i of [0,1]){
+                gl.enableVertexAttribArray(i)
+                gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
+              }
+              gl.bindVertexArray(null)
+              makeWire=null
+            }
+            button.disabled=false
+          }).catch(()=>{if(!stopped)button.title=u.unavailable})
+      }
     }
     ready=true;hint.textContent=u.drag;setTimeout(()=>hint.hidden=true,2300);observer.observe(cv);draw()
   }
@@ -353,7 +557,7 @@ function view(dir){
   const src=items[position],video=src.endsWith('mp4')
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
-  stage.classList.toggle('tall',(['mira','olea','tidy'].includes(item.id)||item.id==='roen'&&[4,6].includes(position))&&!video)
+  stage.classList.toggle('tall',(['olea','tidy'].includes(item.id)||item.id==='roen'&&[4,6].includes(position))&&!video)
   const caption=item.captions?.[position]||''
   const desc=item.title+' · '+(caption||item.sub)
   const spin=/\.bin(?:\.gz)?$/.test(src)||src.endsWith('.jpg')

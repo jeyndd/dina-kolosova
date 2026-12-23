@@ -378,7 +378,7 @@ nav a[aria-current]{color:#ff875a}
 .stage canvas:active{cursor:grabbing}
 .dragHint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#121214d9;color:#fff;border-radius:20px;padding:6px 12px;font:500 12px/1.3 system-ui;pointer-events:none;white-space:nowrap}
 .aura .cover,.noir .cover{background:#211f1e}
-.aura .cover img,.noir .cover img{object-fit:contain}
+
 
 .stage:has(canvas){isolation:isolate}
 .stage:has(canvas)::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 33% 5% at 50% 93%,#080809a8,transparent)}
@@ -391,3 +391,10 @@ nav a[aria-current]{color:#ff875a}
   #case .gallery .stage:has(canvas[data-model="roen"]),#case .gallery .stage:has(canvas[data-model="whale"]){height:min(49dvh,88vw)}
   .stage canvas + .dragHint{top:auto;bottom:3px;left:50%;transform:translateX(-50%);padding:3px 8px;font-size:10px}
 }
+
+.surfaceModes{display:flex;width:fit-content;max-width:100%;gap:3px;margin:10px auto 0;padding:3px;border:1px solid #39393e;background:#111114;border-radius:24px}
+.surfaceModes button{font:inherit;font-size:13px;line-height:1.25;color:#d0d0d6;font-weight:550;padding:8px 16px;border-radius:22px;white-space:nowrap;transition:background .15s}
+.surfaceModes button:hover{background:#2c2c31}
+.surfaceModes button[aria-pressed=true]{background:var(--hot);color:#151313}
+.surfaceModes + .paging{margin-top:8px}
+@media(max-width:420px){.surfaceModes button{padding:9px 12px;font-size:12px}}
