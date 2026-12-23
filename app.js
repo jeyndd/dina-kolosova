@@ -90,14 +90,24 @@ const thumbs=$('.thumbs')
 let releaseViewer
 function interactive(src,desc){
   const pano=src.endsWith('.jpg'), noir=item.id==='noir'
+  const sculpture=item.sculpture
+  const colors={
+    aura:'333333 353e49 222834 282d35 e49264 c47648 181b21 242227 30343c 151821 a09988 f4d8ad 151618 828895 bfa058 367568 eddfc8',
+    noir:'383330 231b18 994517 dfad62 ffd997 211f21 141316 83756c',
+    whale:'333333 345677 d7ccba 76949b 211e1b 101216 c58244 075062 098992 f0e6d4 222026 ae7246 dcc4a4 c7a789 b6845e 533725 1d2a33 498779 373945 555158',
+    roen:'444444 1d1717 976438 484347 968a7b ac7347 3e2922 e3cbad 216070 76462b 303a4c dfaa62 123546 788493 201519 a16742 755334 348783 ffac47 9e603d 291913 30180b 459697'
+  }
+  const palette=(colors[item.id]||'000000').split(' ').map(hex=>
+    'vec3('+hex.match(/../g).map(v=>(parseInt(v,16)/255).toFixed(4)).join(',')+')').join(',')
   const cv=document.createElement('canvas'), hint=document.createElement('span')
   cv.tabIndex=0
   cv.setAttribute('aria-label',desc+' В· '+u.drag)
   hint.className='dragHint'
   hint.textContent=u.loading
   stage.append(cv,hint)
+  cv.dataset.model=item.id
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
-  let yaw=pano?(position?1.57:-.22):noir?.27:.78,pitch=pano?-.18:noir?.09:.23
+  let yaw=pano?(position?1.57:-.22):sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,drag,count,frame
   const abort=new AbortController()
   const observer=new ResizeObserver(draw)
@@ -117,7 +127,7 @@ function interactive(src,desc){
     if(!ready||stopped||frame)return
     frame=requestAnimationFrame(()=>{
       frame=0
-      const r=Math.min(devicePixelRatio,2)
+      const r=Math.min(Math.max(devicePixelRatio,1.5),2)
       const w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r)
       if(!w||!h)return
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -146,8 +156,9 @@ function interactive(src,desc){
         gl_Position=vec4(uv,0,1);
       }`:`
       layout(location=0) in vec4 pos;
-      layout(location=1) in vec3 normal;
-      out vec3 N,P;
+      layout(location=1) in vec4 normal;
+      out float occlusion;
+      out vec3 N,P,Q;
       flat out int m;
       vec3 turn(vec3 v){
         float a=cam.x,b=cam.y;
@@ -155,9 +166,9 @@ function interactive(src,desc){
         return vec3(v.x*cos(a)+v.y*sin(a),v.z*cos(b)-z*sin(b),z*cos(b)+v.z*sin(b));
       }
       void main(){
-        P=pos.xyz/32766.;m=int(pos.w);N=turn(normal);
-        vec3 q=turn(P);
-        gl_Position=vec4(q.xy*cam.w*0.88/vec2(cam.z,1.),-q.z*.7,1.);
+        P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
+        vec3 q=turn(P);Q=q;
+        gl_Position=vec4(q.xy*cam.w*${sculpture?'1.00':'0.98'}/vec2(cam.z,1.),-q.z*.7,1.);
       }`)
     shader(gl.FRAGMENT_SHADER,pano?`
       in vec2 uv;uniform sampler2D tex;out vec4 color;
@@ -167,40 +178,91 @@ function interactive(src,desc){
         vec3 d=normalize(vec3(r.x,r.y*cos(b)+sin(b),cos(b)-r.y*sin(b)));
         color=texture(tex,vec2(fract(.5+(cam.x+atan(d.x,d.z))/6.2831853),.5-asin(clamp(d.y,-1.,1.))/3.14159265));
       }`:`
-      in vec3 N,P;flat in int m;out vec4 color;
-      const bool noir=${noir};
+      in vec3 N,P,Q;
+      in float occlusion;
+      flat in int m;
+      const int model=${['aura','noir','whale','roen'].indexOf(item.id)};
+      const vec3 paint[]=vec3[](${palette});
+      out vec4 color;
+      float softbox(vec3 r,vec3 axis,vec2 size,float blur){
+        vec3 z=normalize(axis),x=normalize(cross(vec3(0,1,0),z)),y=cross(z,x);
+        float f=dot(z,r);
+        vec2 p=abs(vec2(dot(x,r),dot(y,r)))-size;
+        return smoothstep(.03,.42,f)*(1.-smoothstep(-blur,blur,max(p.x,p.y)));
+      }
+      float grain(vec3 p){
+        p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+      }
       void main(){
-        vec3 n=normalize(N),r=reflect(vec3(0,0,-1),n);
-        float edge=pow(1.-abs(n.z),3.);
-        float key=max(0.,dot(n,normalize(vec3(-.6,.85,.6))));
-        float strip=pow(max(0.,1.-abs(r.x+.61)*2.),4.)*.72+
-          pow(max(0.,1.-abs(r.x-.78)*3.),3.)*.86+pow(max(0.,r.y),8.);
-        vec3 c=vec3(.15,.16,.18);
-        float gloss=.55;
-        if(noir){
-          c=vec3(.105,.084,.077);
-          if(m==1){
-            vec2 f=abs(P.xy)/vec2(.51,.27);
-            float amber=smoothstep(-.74,-.57,P.z)*(1.-smoothstep(.18,.28,P.z))*
-              (1.-smoothstep(.78,.97,min(f.x,f.y)));
-            c+=vec3(1.,.42,.06)*amber*(.21+.6*pow(clamp(.25-P.z,0.,1.),2.));
-            c+=vec3(.28,.19,.11)*smoothstep(.86,.99,min(f.x,f.y));
-            gloss=1.1;
+        vec3 n=normalize(N);
+        if(n.z<0.)n=-n;
+        vec3 r=reflect(normalize(vec3(Q.xy*.29,-1.)),n);
+        float edge=pow(1.-n.z,3.);
+        float ao=smoothstep(.0,1.,occlusion);
+        vec3 c=paint[clamp(m,0,paint.length()-1)];
+        float rough=.56,metal=.0,shine=.24;
+        vec3 glow=vec3(0.);
+        if(model==0){
+          metal=.78;rough=.32;shine=.68;
+          if(m==3){
+            float radial=length(P.yz-vec2(0,-.39));
+            c*=.94+.06*cos(radial*1050.)*(1.-smoothstep(.001,.006,fwidth(radial)));
+          }
+          if(m==4||m==5||m==11||m==14){rough=.18;metal=.96;}
+          if(m>=6&&m<=10){rough=.62;metal=.0;shine=.18;}
+          if(m==7) c*=.91+.18*grain(floor(P*370.));
+          if(m==15)glow=vec3(.12,.53,.42);
+        }else if(model==1){
+          rough=.12;shine=.65;
+          if(m==1||m==2){
+            vec2 f=abs(P.xy)/vec2(.508,.27);
+            float side=min(f.x,f.y);
+            float height=clamp((P.z+.78)/1.15,0.,1.);
+            float pool=smoothstep(-.76,-.62,P.z)*(1.-smoothstep(.245,.31,P.z))*(1.-smoothstep(.74,.96,side));
+            vec3 honey=mix(vec3(1.25,.38,.025),vec3(.094,.018,.006),pow(height,.32));
+            honey+=vec3(.95,.29,.018)*exp(-abs(P.z+.55)*10.)*(1.-side*.7);
+            glow=honey*pool*(.54+.37*cos(P.x*6.));
+            glow+=vec3(.36,.22,.10)*(.55*exp(-abs(side-.865)*50.)+exp(-abs(P.z+.718)*72.)+.43*exp(-abs(P.z-.278)*110.));
+            glow+=vec3(.12,.08,.045)*smoothstep(.87,1.,side);
+            shine=.62;rough=.085;ao=.84;
           }
           if(m==5){
-            float v=sin(dot(P,vec3(30,21,9))+sin(P.z*53.+sin(P.x*47.)));
-            c=vec3(.11)+vec3(.5,.4,.31)*smoothstep(.989,1.,v);
+            float v=sin(dot(P,vec3(24.,19.,12.))+sin(P.z*45.+sin(P.x*47.))+.23*sin(P.y*97.+P.z*82.));
+            c+=vec3(.46,.39,.31)*smoothstep(.977,1.,v);
+            shine=.36;
           }
-          if(m==3||m==4){c=vec3(1.,.76,.44);gloss=1.;}
+          if(m==3||m==4){metal=.9;shine=.85;rough=.20;}
+        }else if(model==2){
+          if(m==7||m==8||m==5){rough=.24;shine=.47;}
+          if(m==11||m==17){metal=.6;rough=.37;}
+          if(m==1||m==2)c*=.95+.09*sin(31.*P.x+sin(45.*P.z))*sin(35.*P.y+P.x*15.);
+          if(m==9)shine=.09;
         }else{
-          if(m==4||m==5||m==11||m==14)c=vec3(.88,.53,.32);
-          if(m==11||m==16)c=vec3(.91,.82,.68);
-          if(m>=6&&m<=10){c*=.64;gloss=.14;}
-          if(m==3)c*=.84+.1*sin(length(P.yz-vec2(0,-.39))*1600.);
+          if(m==2||m==10||m==11||m==13||m==16){metal=.73;rough=.33;shine=.62;}
+          if(m==18)glow=vec3(2.8,1.17,.18);
+          if(m==21||m==20){rough=.12;shine=.65;}
+          if(m==19)c=mix(c,vec3(.93,.78,.59),smoothstep(.31,.46,-P.y+.14*sin(P.z*17.)));
         }
-        vec3 lit=c*(.66+key*.74)+gloss*(strip*(.23+c*.48)+edge*vec3(.61,.58,.54));
-        color=vec4(lit,1);
-      }`)
+        // Wide warm key, low cool fill and a pair of narrow edge lights.
+        float key=max(0.,dot(n,normalize(vec3(-.62,.86,.62))));
+        float fill=max(0.,dot(n,normalize(vec3(.78,.18,.6))));
+        float rim=pow(max(0.,dot(n,normalize(vec3(.62,.57,-.49)))),2.);
+        vec3 light=vec3(.095,.11,.15)+vec3(1.6,1.38,1.16)*key+vec3(.23,.31,.46)*fill+vec3(.82,1.08,1.45)*rim;
+        vec3 spec=vec3(1.,.87,.71)*softbox(r,vec3(-.85,.42,.38),vec2(.14,.65),rough)*1.12
+          +vec3(.63,.8,1.)*softbox(r,vec3(.85,.25,-.26),vec2(.095,.76),rough)*1.55
+          +vec3(1.,.95,.89)*softbox(r,vec3(.1,1.,.23),vec2(.78,.20),rough)*.88
+          +vec3(1.,.70,.44)*softbox(r,vec3(-.68,-.28,-.66),vec2(.05,.62),rough)*.65;
+        float narrow=pow(max(0.,dot(n,normalize(vec3(-.35,.42,.83)))),mix(155.,14.,rough));
+        vec3 refl=(spec+vec3(narrow*.42))*mix(vec3(1.),c,metal)*shine*(.68+edge)*(1.-rough*.63);
+        vec3 lit=c*c*light+refl+edge*vec3(.23,.30,.44)*(.21+shine);
+        lit*=mix(.22,1.,ao);
+        lit+=glow;
+        if(model==0&&m==3)lit*=.56+.46*smoothstep(-.38,.49,Q.y-Q.x*.32);
+        if(model==1&&m==1)lit+=vec3(.65,.47,.29)*exp(-90.*abs(abs(P.x)-.47))*(.6+.4*sin(P.z*5.));
+        lit=max(vec3(.0001),lit);
+        color=vec4(pow((lit*(2.51*lit+.03))/(lit*(2.43*lit+.59)+.14),vec3(.47)),1.);
+      }
+`)
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     gl.useProgram(program)
@@ -216,7 +278,16 @@ function interactive(src,desc){
     }else{
       const response=await fetch(src,{signal:abort.signal})
       if(!response.ok)throw Error(response.status)
-      const data=await response.arrayBuffer()
+      let data=await response.arrayBuffer()
+      if(sculpture){
+        if(new Uint8Array(data)[0]===31&&new Uint8Array(data)[1]===139)
+          data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      }else{
+        const shadow=await fetch(src.replace('.bin','.ao'),{signal:abort.signal}).catch(()=>null)
+        const ao=shadow?.ok?new Uint8Array(await shadow.arrayBuffer()):[]
+        const v=new Int16Array(data,4,new Uint32Array(data,0,1)[0]*8)
+        for(let i=7,j=0;i<v.length;i+=8,j++)v[i]=(ao[j]??230)*128
+      }
       if(stopped)return
       const end=4+new Uint32Array(data,0,1)[0]*16
       gl.enable(gl.DEPTH_TEST)
@@ -224,14 +295,14 @@ function interactive(src,desc){
       gl.bufferData(gl.ARRAY_BUFFER,new Int16Array(data,4,(end-4)/2),gl.STATIC_DRAW)
       for(const i of [0,1]){
         gl.enableVertexAttribArray(i)
-        gl.vertexAttribPointer(i,4-i,gl.SHORT,false,16,i*8)
+        gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
       }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
       const indices=new Uint32Array(data,end)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
       count=indices.length
     }
-    ready=true;hint.textContent=u.drag;setTimeout(()=>hint.hidden=true,3500);observer.observe(cv);draw()
+    ready=true;hint.textContent=u.drag;setTimeout(()=>hint.hidden=true,2300);observer.observe(cv);draw()
   }
   cv.onpointerdown=e=>{
     if(!e.isPrimary)return
@@ -266,7 +337,7 @@ function buildThumbs(){
     const video=src.endsWith('.mp4')
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
-    img.src=src.endsWith('.bin')?media+'thumb/'+item.id+'-0.webp':video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
+    img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-1.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
     caption.textContent=video&&!item.formats&&!item.spin?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
@@ -282,10 +353,10 @@ function view(dir){
   const src=items[position],video=src.endsWith('mp4')
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
-  stage.classList.toggle('tall',(['mira','olea','tidy'].includes(item.id)||item.id==='roen'&&[3,5].includes(position))&&!video)
+  stage.classList.toggle('tall',(['mira','olea','tidy'].includes(item.id)||item.id==='roen'&&[4,6].includes(position))&&!video)
   const caption=item.captions?.[position]||''
   const desc=item.title+' · '+(caption||item.sub)
-  const spin=src.endsWith('.bin')||src.endsWith('.jpg')
+  const spin=/\.bin(?:\.gz)?$/.test(src)||src.endsWith('.jpg')
   if(spin)interactive(src,desc)
   else if(video){
     const el=document.createElement('video')
@@ -358,6 +429,7 @@ function show(p){
     else items.splice(1,0,media+p.id+'.mp4')
   }
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
+  if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
   if(p.tour)items.unshift(media+'arc-view0.jpg',media+'arc-view1.jpg')
   if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')

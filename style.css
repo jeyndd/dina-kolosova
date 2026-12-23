@@ -373,9 +373,21 @@ nav a[aria-current]{color:#ff875a}
  .filters button{min-height:44px}
 }
 
-.stage:has(canvas){position:relative;grid-template:100% / 100%;background:radial-gradient(ellipse at 50% 39%,#736d65,#343230 56%,#141415)}
+.stage:has(canvas){position:relative;grid-template:100% / 100%;background:radial-gradient(ellipse at 50% 39%,#595859,#313135 54%,#121317)}
 .stage canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;touch-action:none;cursor:grab;outline-offset:-4px}
 .stage canvas:active{cursor:grabbing}
 .dragHint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#121214d9;color:#fff;border-radius:20px;padding:6px 12px;font:500 12px/1.3 system-ui;pointer-events:none;white-space:nowrap}
 .aura .cover,.noir .cover{background:#211f1e}
 .aura .cover img,.noir .cover img{object-fit:contain}
+
+.stage:has(canvas){isolation:isolate}
+.stage:has(canvas)::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 33% 5% at 50% 93%,#080809a8,transparent)}
+
+.stage canvas + .dragHint{top:10px;bottom:auto;left:10px;transform:none;font-size:11px;background:#101115b8}
+@media(min-width:881px){
+  .gallery:has(.thumbs button:nth-child(8)) .stage:has(canvas[data-model="roen"]){height:clamp(270px,min(48dvh,38vw),620px)}
+}
+@media(max-width:620px){
+  #case .gallery .stage:has(canvas[data-model="roen"]),#case .gallery .stage:has(canvas[data-model="whale"]){height:min(49dvh,88vw)}
+  .stage canvas + .dragHint{top:auto;bottom:3px;left:50%;transform:translateX(-50%);padding:3px 8px;font-size:10px}
+}
