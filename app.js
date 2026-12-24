@@ -1,5 +1,5 @@
 'use strict'
-// Scale complete dial parts about the spindle before uploading the shared solid/wire buffers.
+// Scale complete dial parts about the spindle before uploading the model buffers.
 function fitAuraDial(v,tri){
   let low=32767,high=-32767,span=0
   for(let i=0;i<v.length;i+=8)if(v[i+3]===5){
@@ -132,7 +132,7 @@ function interactive(src,desc){
     'vec3('+hex.match(/../g).map(v=>(parseInt(v,16)/255).toFixed(4)).join(',')+')').join(',')
   const cv=document.createElement('canvas'), hint=document.createElement('span')
   cv.tabIndex=0
-  cv.setAttribute('aria-label',desc+' В· '+u.drag)
+  cv.setAttribute('aria-label',desc+' · '+u.drag)
   hint.className='dragHint'
   hint.textContent=u.loading
   stage.append(cv,hint)
@@ -141,17 +141,15 @@ function interactive(src,desc){
   let yaw=pano?(position?1.57:-.22):sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,drag,count,frame
   const modes=document.createElement('div')
-  let mode=0,pass,faces,wireVAO,makeWire,glassEnd,liquidEnd,scene,depths
+  let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths
   modes.className='surfaceModes'
   if(!pano){
     modes.setAttribute('role','group')
     modes.setAttribute('aria-label',u.surface)
     const labels=[u.materials,'Clay']
-    if(!sculpture)labels.push(u.wire)
     labels.forEach((label,index)=>{
       const b=document.createElement('button')
       b.type='button'
-      if(index===2)b.disabled=true
       b.textContent=label
       b.setAttribute('aria-pressed',String(!index))
       b.onclick=()=>{
@@ -163,6 +161,47 @@ function interactive(src,desc){
       modes.append(b)
     })
     stage.after(modes)
+  }
+  const expand=$('#zoom').cloneNode(true)
+  expand.removeAttribute('id')
+  expand.hidden=false
+  expand.classList.add('expand')
+  expand.title=u.fullscreen
+  expand.setAttribute('aria-label',u.fullscreen)
+  stage.append(expand)
+  const dialog=document.createElement('dialog'), screenView=document.createElement('div')
+  dialog.className='immersive'
+  dialog.setAttribute('aria-label',desc)
+  screenView.className='screenView'
+  const close=light.querySelector('.exit').cloneNode(true)
+  const large=document.createElement('div')
+  large.className='stage'
+  screenView.append(large,close)
+  dialog.append(screenView)
+  function collapse(){
+    if(!dialog.open)return
+    if(document.fullscreenElement===screenView)document.exitFullscreen().catch(()=>{})
+    stage.prepend(cv,hint)
+    if(!pano)stage.after(modes)
+    dialog.close()
+    dialog.remove()
+    expand.focus({preventScroll:true})
+    draw()
+  }
+  close.onclick=collapse
+  dialog.oncancel=e=>{e.preventDefault();collapse()}
+  screenView.onfullscreenchange=()=>{
+    if(document.fullscreenElement!==screenView)collapse()
+  }
+  expand.onclick=()=>{
+    document.body.append(dialog)
+    large.append(cv,hint)
+    if(!pano)screenView.append(modes)
+    dialog.showModal()
+    cv.focus({preventScroll:true})
+    if(document.fullscreenEnabled&&screenView.requestFullscreen)
+      screenView.requestFullscreen().catch(()=>{}) // The dialog already fills the viewport.
+    draw()
   }
   function texture(unit,uniform,program){
     gl.activeTexture(gl.TEXTURE0+unit)
@@ -179,12 +218,7 @@ function interactive(src,desc){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
     const triangles=(start,end)=>gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
     gl.uniform1i(pass,mode)
-    if(mode===2){
-      if(!wireVAO)makeWire()
-      gl.bindVertexArray(wireVAO)
-      gl.drawArrays(gl.TRIANGLES,0,count)
-      gl.bindVertexArray(null)
-    }else if(noir&&mode===0){
+    if(noir&&mode===0){
       // Capture the far surfaces, then refract the solids and perfume through each successive layer.
       function capture(unit,image){
         gl.activeTexture(gl.TEXTURE0+unit)
@@ -222,12 +256,14 @@ function interactive(src,desc){
   const abort=new AbortController()
   const observer=new ResizeObserver(draw)
   releaseViewer=()=>{
+    collapse()
     modes.remove();stopped=true;abort.abort();observer.disconnect();cancelAnimationFrame(frame)
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
   }
   function fail(err){
     if(stopped)return
     console.warn(err)
+    collapse();expand.remove()
     modes.remove();cv.remove()
     const img=new Image()
     img.src=media+item.id+'-0.webp';img.alt=item.title
@@ -268,8 +304,6 @@ function interactive(src,desc){
       }`:`
       layout(location=0) in vec4 pos;
       layout(location=1) in vec4 normal;
-      out vec3 bary;
-      flat out int sides;
       out float occlusion;
       out vec3 N,P,Q;
       flat out int m;
@@ -279,9 +313,6 @@ function interactive(src,desc){
         return vec3(v.x*cos(a)+v.y*sin(a),v.z*cos(b)-z*sin(b),z*cos(b)+v.z*sin(b));
       }
       void main(){
-        bary=vec3(0.);
-        bary[gl_VertexID%3]=1.;
-        sides=int(normal.w);
         P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
         vec3 q=turn(P);Q=q;
         gl_Position=vec4(q.xy*cam.w*${sculpture?'1.00':'0.98'}/vec2(cam.z,1.),-q.z*.7,1.);
@@ -295,8 +326,6 @@ function interactive(src,desc){
         color=texture(tex,vec2(fract(.5+(cam.x+atan(d.x,d.z))/6.2831853),.5-asin(clamp(d.y,-1.,1.))/3.14159265));
       }`:`
       in vec3 N,P,Q;
-      in vec3 bary;
-      flat in int sides;
       in float occlusion;
       flat in int m;
       const int model=${['aura','noir','whale','roen'].indexOf(item.id)};
@@ -334,7 +363,7 @@ function interactive(src,desc){
         vec3 bg=pow(behind.rgb,vec3(2.2));
         vec3 reflected=studio(r);
         if(m==2){
-          // BeerвЂ“Lambert attenuation through the measured liquid volume.
+          // Beer–Lambert attenuation through the measured liquid volume.
           float level=exp(-13.*(P.z+.20)*(P.z+.20)-31.*P.x*P.x);
           vec3 transmitted=exp(-vec3(1.35,5.36,12.4)*thickness);
           vec3 backlight=vec3(.15,.063,.018)+vec3(1.65,.83,.18)*level;
@@ -372,7 +401,7 @@ function interactive(src,desc){
         vec3 r=reflect(normalize(vec3(Q.xy*.29,-1.)),n);
         float edge=pow(1.-n.z,3.);
         float ao=smoothstep(.0,1.,occlusion);
-        if(pass==1||pass==2){
+        if(pass==1){
           float key=max(0.,dot(n,normalize(vec3(-.55,.92,.68))));
           float fill=max(0.,dot(n,normalize(vec3(.84,.37,.3))));
           float rim=pow(max(0.,dot(n,normalize(vec3(.67,.58,-.33)))),2.);
@@ -380,18 +409,6 @@ function interactive(src,desc){
           float visibility=mix(.51,1.,ao);
           if(model==1&&m==1)visibility=.92;
           float gray=sqrt(diffuse*visibility);
-          if(pass==2){
-            vec3 rate=max(fwidth(bary),vec3(.00001));
-            vec3 d=bary/rate;
-            if((sides&2)==0)d.x=10.;
-            if((sides&4)==0)d.y=10.;
-            if((sides&1)==0)d.z=10.;
-            float distancePx=min(d.x,min(d.y,d.z));
-            float coverage=1.-smoothstep(.15,1.03,distancePx);
-            float base=.48+.46*sqrt(diffuse);
-            color=vec4(mix(vec3(base),vec3(.105,.12,.155),coverage*.84),1.);
-            return;
-          }
           color=vec4(vec3(1.,.982,.95)*gray,1.);
           return;
         }
@@ -499,43 +516,6 @@ function interactive(src,desc){
         liquidEnd=indices.findIndex(i=>points[i*8+3]>2)
         scene=texture(0,'underlay',program)
         depths=texture(1,'backDepth',program)
-      }
-      if(!sculpture){
-        const button=modes.lastElementChild
-        button.disabled=true
-        // One bit per triangle side, keyed to the evaluated Blender polygon loops.
-        fetch(src.replace('.bin','.edges'),{signal:abort.signal})
-          .then(res=>res.arrayBuffer()).then(data=>{
-            if(stopped)return
-            const mask=new Uint8Array(data)
-            if(mask.length!==Math.ceil(count/8))throw Error('Edge mask mismatch')
-            // Expand only on demand. Each triangle carries the three original edge flags.
-            makeWire=()=>{
-              const source=new Int16Array(indices.buffer,4,(end-4)/2)
-              const expanded=new Int16Array(count*8)
-              for(let j=0;j<count;j+=3){
-                let bits=0
-                for(let k=0;k<3;k++){
-                  const at=j+k
-                  bits|=((mask[at>>3]>>(at&7))&1)<<k
-                  const offset=indices[at]*8
-                  for(let i=0;i<7;i++)expanded[at*8+i]=source[offset+i]
-                }
-                expanded[j*8+7]=expanded[j*8+15]=expanded[j*8+23]=bits
-              }
-              wireVAO=gl.createVertexArray()
-              gl.bindVertexArray(wireVAO)
-              gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-              gl.bufferData(gl.ARRAY_BUFFER,expanded,gl.STATIC_DRAW)
-              for(const i of [0,1]){
-                gl.enableVertexAttribArray(i)
-                gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
-              }
-              gl.bindVertexArray(null)
-              makeWire=null
-            }
-            button.disabled=false
-          }).catch(()=>{if(!stopped)button.title=u.unavailable})
       }
     }
     ready=true;hint.textContent=u.drag;setTimeout(()=>hint.hidden=true,2300);observer.observe(cv);draw()
@@ -712,7 +692,7 @@ box.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
 box.onclick=e=>{if(e.target===box)dismiss()}
 window.addEventListener('hashchange',route)
 document.addEventListener('keydown',e=>{
-  if(light.open)return
+  if(light.open||$('dialog.immersive[open]'))return
   if(box.open){
     if(e.target.tagName!=='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key)&&items.length>1){
       e.preventDefault();view(e.key==='ArrowRight'?1:-1)
