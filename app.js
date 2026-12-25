@@ -126,6 +126,7 @@ function interactive(src,desc){
     aura:'333333 353e49 222834 282d35 e49264 c47648 181b21 242227 30343c 151821 a09988 f4d8ad 151618 828895 bfa058 367568 eddfc8',
     noir:'383330 231b18 994517 dfad62 ffd997 211f21 141316 83756c',
     whale:'333333 345677 d7ccba 76949b 211e1b 101216 c58244 075062 098992 f0e6d4 222026 ae7246 dcc4a4 c7a789 b6845e 533725 1d2a33 498779 373945 555158',
+    basalt:'46515a 506579 cca77c 655a4a ffaa30 682c31 c5784f 43545f 506477',
     roen:'444444 1d1717 976438 484347 968a7b ac7347 3e2922 e3cbad 216070 76462b 303a4c dfaa62 123546 788493 201519 a16742 755334 348783 ffac47 9e603d 291913 30180b 459697'
   }
   const palette=(colors[item.id]||'000000').split(' ').map(hex=>
@@ -138,7 +139,7 @@ function interactive(src,desc){
   stage.append(cv,hint)
   cv.dataset.model=item.id
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
-  let yaw=pano?(position?1.57:-.22):sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
+  let yaw=pano?(position?1.57:-.22):item.id==='basalt' ? .75 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,drag,count,frame
   const modes=document.createElement('div')
   let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths
@@ -328,7 +329,7 @@ function interactive(src,desc){
       in vec3 N,P,Q;
       in float occlusion;
       flat in int m;
-      const int model=${['aura','noir','whale','roen'].indexOf(item.id)};
+      const int model=${['aura','noir','whale','roen','basalt'].indexOf(item.id)};
       const vec3 paint[]=vec3[](${palette});
       out vec4 color;
       float softbox(vec3 r,vec3 axis,vec2 size,float blur){
@@ -444,6 +445,13 @@ function interactive(src,desc){
           if(m==11||m==17){metal=.6;rough=.37;}
           if(m==1||m==2)c*=.95+.09*sin(31.*P.x+sin(45.*P.z))*sin(35.*P.y+P.x*15.);
           if(m==9)shine=.09;
+        }else if(model==4){
+          rough=.67;shine=.22;
+          float detail=grain(floor(P*720.));
+          c*=.85+.25*detail;
+          if(m==6){rough=.58;shine=.15;c*=.89+.17*sin(P.z*96.+sin(P.x*44.)*2.);}
+          if(m==4){rough=.16;shine=.52;glow=vec3(.19,.075,.005);}
+          if(m==2||m==3){rough=.43;shine=.38;}
         }else{
           if(m==2||m==10||m==11||m==13||m==16){metal=.73;rough=.33;shine=.62;}
           if(m==18)glow=vec3(2.8,1.17,.18);
@@ -554,7 +562,7 @@ function buildThumbs(){
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
     img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-1.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
-    caption.textContent=video&&!item.formats&&!item.spin?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
+    caption.textContent=video&&!item.formats&&!item.spin&&item.id!=='basalt'?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
     b.title=caption.textContent
@@ -581,7 +589,7 @@ function view(dir){
     if(item.formats){
       el.poster=src.replace('.mp4','-poster.webp')
       if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
-    }else if(item.count===1||item.id==='roen')el.poster=media+item.id+'-0.webp'
+    }else if(item.count===1||item.id==='roen'||item.id==='basalt')el.poster=media+item.id+'-0.webp'
     el.setAttribute('aria-label',desc)
     if(['pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
     if(item.id==='pulse'){
@@ -645,7 +653,8 @@ function show(p){
     else items.splice(1,0,media+p.id+'.mp4')
   }
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
-  if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
+  if(p.id==='basalt')items=[media+'basalt.bin.gz',media+'basalt.mp4',...Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')]
+  else if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
   if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
   if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
