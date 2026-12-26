@@ -635,10 +635,10 @@ function interactive(src,desc){
       const old=Math.hypot(p.x-other.x,p.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y)
       if(old>8&&next>8)setZoom(zoomLevel*next/old)
       if(!pano)pan(dx*.5,dy*.5)
-      else rotate(-dx*k*.5,-dy*k*.5)
+      else rotate(-dx*k*.5,dy*k*.5)
     }else if(pointers.size===1){
       if(!pano&&(p.pan||e.shiftKey))pan(dx,dy)
-      else rotate(-dx*k,-dy*k)
+      else rotate(-dx*k,dy*k)
     }
     p.x=e.clientX;p.y=e.clientY
   }
