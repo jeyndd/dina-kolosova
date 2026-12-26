@@ -120,7 +120,7 @@ filter()
 const thumbs=$('.thumbs')
 let releaseViewer
 function interactive(src,desc){
-  const pano=src.endsWith('.jpg'), noir=item.id==='noir'
+  const pano=src.endsWith('.jpg'), noir=item.id==='noir', roen=item.id==='roen'
   const sculpture=item.sculpture
   const colors={
     aura:'333333 353e49 222834 282d35 e49264 c47648 181b21 242227 30343c 151821 a09988 f4d8ad 151618 828895 bfa058 367568 eddfc8',
@@ -133,14 +133,18 @@ function interactive(src,desc){
     'vec3('+hex.match(/../g).map(v=>(parseInt(v,16)/255).toFixed(4)).join(',')+')').join(',')
   const cv=document.createElement('canvas'), hint=document.createElement('span')
   cv.tabIndex=0
-  cv.setAttribute('aria-label',desc+' · '+u.drag)
+  cv.setAttribute('aria-label',desc+' · '+u.viewerHint)
   hint.className='dragHint'
   hint.textContent=u.loading
   stage.append(cv,hint)
   cv.dataset.model=item.id
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
   let yaw=pano?(item.id==='bond' ? .01:position?1.57:-.22):item.id==='basalt' ? .75 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
-  let stopped=false,ready=false,drag,count,frame
+  let stopped=false,ready=false,count,frame
+  const homeYaw=yaw,homePitch=pitch, pointers=new Map()
+  let zoomLevel=1,panX=0,panY=0
+  const minZoom=pano ? .8 : .7,maxZoom=pano ? 2.8 : 4
+  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
   const modes=document.createElement('div')
   let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths
   modes.className='surfaceModes'
@@ -170,6 +174,40 @@ function interactive(src,desc){
   expand.title=u.fullscreen
   expand.setAttribute('aria-label',u.fullscreen)
   stage.append(expand)
+  const controls=document.createElement('div')
+  controls.className='viewerControls'
+  controls.setAttribute('role','group')
+  controls.setAttribute('aria-label',u.viewerControls)
+  const minus=toolButton(u.zoomOut,'M5 12h14',()=>setZoom(zoomLevel/1.23))
+  const reset=toolButton(u.resetView,'M3 12a9 9 0 1 0 2.7-6.4M3 4v8h8',resetView)
+  const plus=toolButton(u.zoomIn,'M5 12h14M12 5v14',()=>setZoom(zoomLevel*1.23))
+  const level=document.createElement('output')
+  level.className='zoomLevel'
+  level.setAttribute('aria-label',u.zoom)
+  controls.append(minus,level,plus,reset)
+  stage.append(controls)
+  updateControls()
+  function toolButton(label,path,action){
+    const b=document.createElement('button')
+    b.type='button';b.title=label;b.setAttribute('aria-label',label)
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+    b.onclick=()=>{hint.hidden=true;action()}
+    return b
+  }
+  function updateControls(){
+    level.value=Math.round(zoomLevel*100)+'%'
+    minus.disabled=zoomLevel<=minZoom+1e-4;plus.disabled=zoomLevel>=maxZoom-1e-4
+  }
+  function setZoom(z){
+    const old=zoomLevel
+    zoomLevel=clamp(z,minZoom,maxZoom)
+    if(!pano){
+      panX=clamp(panX*zoomLevel/old,-zoomLevel,zoomLevel)
+      panY=clamp(panY*zoomLevel/old,-zoomLevel,zoomLevel)
+    }
+    updateControls();draw()
+  }
+  function resetView(){yaw=homeYaw;pitch=homePitch;zoomLevel=1;panX=panY=0;updateControls();draw()}
   const dialog=document.createElement('dialog'), screenView=document.createElement('div')
   dialog.className='immersive'
   dialog.setAttribute('aria-label',desc)
@@ -183,6 +221,7 @@ function interactive(src,desc){
     if(!dialog.open)return
     if(document.fullscreenElement===screenView)document.exitFullscreen().catch(()=>{})
     stage.prepend(cv,hint)
+    stage.append(controls);pointers.clear()
     if(!pano)stage.after(modes)
     dialog.close()
     dialog.remove()
@@ -196,7 +235,7 @@ function interactive(src,desc){
   }
   expand.onclick=()=>{
     document.body.append(dialog)
-    large.append(cv,hint)
+    large.append(cv,hint,controls);pointers.clear()
     if(!pano)screenView.append(modes)
     dialog.showModal()
     cv.focus({preventScroll:true})
@@ -264,17 +303,17 @@ function interactive(src,desc){
   function fail(err){
     if(stopped)return
     console.warn(err)
-    collapse();expand.remove()
+    collapse();expand.remove();controls.remove()
     modes.remove();cv.remove()
     const img=new Image()
-    img.src=media+item.id+'-0.webp';img.alt=item.title
+    img.src=media+item.id+(roen?'-2.webp':'-0.webp');img.alt=item.title
     stage.prepend(img);hint.textContent=u.unavailable
   }
   function draw(){
     if(!ready||stopped||frame)return
     frame=requestAnimationFrame(()=>{
       frame=0
-      const r=Math.min(Math.max(devicePixelRatio,1.5),2)
+      const r=Math.min(Math.max(devicePixelRatio,1.5),2.5,Math.sqrt(6000000/Math.max(1,cv.clientWidth*cv.clientHeight)))
       const w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r)
       if(!w||!h)return
       const resized=cv.width!==w||cv.height!==h
@@ -282,17 +321,18 @@ function interactive(src,desc){
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.uniform4f(camera,yaw,pitch,w/h,Math.min(w/h,1))
+      gl.uniform3f(viewControl,zoomLevel,panX,panY)
       if(pano)gl.drawArrays(gl.TRIANGLES,0,3)
       else surface(w,h,resized)
     })
   }
-  let camera
+  let camera,viewControl
   async function init(){
     if(!gl)throw Error('WebGL 2')
     const program=gl.createProgram()
     function shader(type,code){
       const s=gl.createShader(type)
-      gl.shaderSource(s,'#version 300 es\nprecision highp float; uniform vec4 cam;\n'+code)
+      gl.shaderSource(s,'#version 300 es\nprecision highp float; uniform vec4 cam; uniform vec3 viewControl;\n'+code)
       gl.compileShader(s)
       if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
       gl.attachShader(program,s)
@@ -316,12 +356,14 @@ function interactive(src,desc){
       void main(){
         P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
         vec3 q=turn(P);Q=q;
-        gl_Position=vec4(q.xy*cam.w*${sculpture?'1.00':'0.98'}/vec2(cam.z,1.),-q.z*.7,1.);
+        float perspective=${noir?'1.':'1.-q.z*.12'};
+        vec2 projected=q.xy*cam.w*${roen?'.88':sculpture?'.92':'.92'}*viewControl.x/vec2(cam.z,1.);
+        gl_Position=vec4(projected+viewControl.yz*perspective,-q.z*.7,perspective);
       }`)
     shader(gl.FRAGMENT_SHADER,pano?`
       in vec2 uv;uniform sampler2D tex;out vec4 color;
       void main(){
-        vec2 r=uv*vec2(cam.z,1.)*.69;
+        vec2 r=uv*vec2(cam.z,1.)*.69/viewControl.x;
         float b=cam.y;
         vec3 d=normalize(vec3(r.x,r.y*cos(b)+sin(b),cos(b)-r.y*sin(b)));
         color=texture(tex,vec2(fract(.5+(cam.x+atan(d.x,d.z))/6.2831853),.5-asin(clamp(d.y,-1.,1.))/3.14159265));
@@ -341,6 +383,11 @@ function interactive(src,desc){
       float grain(vec3 p){
         p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
       }
+      float noise3(vec3 p){
+        vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(mix(grain(i),grain(i+vec3(1,0,0)),f.x),mix(grain(i+vec3(0,1,0)),grain(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(grain(i+vec3(0,0,1)),grain(i+vec3(1,0,1)),f.x),mix(grain(i+vec3(0,1,1)),grain(i+vec3(1)),f.x),f.y),f.z);
+      }
       uniform int pass;
       uniform sampler2D underlay,backDepth;
       vec3 studio(vec3 d){
@@ -359,7 +406,7 @@ function interactive(src,desc){
         float f0=pow((ior-1.)/(ior+1.),2.);
         float F=f0+(1.-f0)*pow(1.-abs(n.z),5.);
         vec3 ray=refract(vec3(0,0,-1),n,1./ior);
-        vec2 delta=ray.xy*min(thickness,.25)*.24*cam.w/vec2(cam.z,1.);
+        vec2 delta=ray.xy*min(thickness,.25)*.24*cam.w*viewControl.x/vec2(cam.z,1.);
         vec4 behind=texture(underlay,uv+delta);
         vec3 bg=pow(behind.rgb,vec3(2.2));
         vec3 reflected=studio(r);
@@ -453,16 +500,41 @@ function interactive(src,desc){
           if(m==4){rough=.16;shine=.52;glow=vec3(.19,.075,.005);}
           if(m==2||m==3){rough=.43;shine=.38;}
         }else{
-          if(m==2||m==10||m==11||m==13||m==16){metal=.73;rough=.33;shine=.62;}
-          if(m==18)glow=vec3(2.8,1.17,.18);
-          if(m==21||m==20){rough=.12;shine=.65;}
-          if(m==19)c=mix(c,vec3(.93,.78,.59),smoothstep(.31,.46,-P.y+.14*sin(P.z*17.)));
+          // Roen: distinct satin paint, patinated brass, steel, leather and stone.
+          float footprint=length(fwidth(P));
+          float coarse=noise3(P*34.);
+          float fine=mix(noise3(P*235.),.5,smoothstep(.001,.009,footprint));
+          float textureValue=.63*coarse+.37*fine;
+          bool brass=m==11||m==2;
+          bool armour=m==10||m==13||m==12;
+          bool stone=m==0||m==3||m==4;
+          bool leather=m==5||m==6||m==9||m==15||m==16;
+          rough=.67;shine=.17;
+          if(brass){metal=.78;rough=.30+.10*coarse;shine=.58;c*=.77+.33*textureValue;}
+          else if(armour){metal=.32;rough=.42+.13*coarse;shine=.43;c*=.83+.25*textureValue;}
+          else if(stone){rough=.86;shine=.08;c*=.77+.42*textureValue;}
+          else if(leather){rough=.71;shine=.18;c*=.82+.3*textureValue;}
+          else {c*=.9+.19*textureValue;}
+          if(m==17||m==22||m==8){rough=.56;shine=.22;c*=.86+.23*coarse;}
+          if(m==18){glow=vec3(1.05,.42,.075);rough=.3;}
+          if(m==21||m==20){rough=.23;shine=.35;}
+          if(m==19){
+            float fur=noise3(P*vec3(145.,145.,47.));
+            float detail=mix(fur,.5,smoothstep(.001,.009,footprint));
+            c=mix(c,vec3(.86,.72,.54),smoothstep(.31,.46,-P.y+.14*sin(P.z*17.)));
+            c*=.82+.33*detail;rough=.78;shine=.10;
+          }
         }
         // Wide warm key, low cool fill and a pair of narrow edge lights.
         float key=max(0.,dot(n,normalize(vec3(-.62,.86,.62))));
         float fill=max(0.,dot(n,normalize(vec3(.78,.18,.6))));
         float rim=pow(max(0.,dot(n,normalize(vec3(.62,.57,-.49)))),2.);
         vec3 light=vec3(.095,.11,.15)+vec3(1.6,1.38,1.16)*key+vec3(.23,.31,.46)*fill+vec3(.82,1.08,1.45)*rim;
+        if(model==3){
+          float broad=max(0.,dot(n,normalize(vec3(-.52,.68,.82))));
+          float bounce=max(0.,dot(n,normalize(vec3(.68,-.18,.72))));
+          light=vec3(.15,.17,.20)+vec3(1.25,1.19,1.09)*broad+vec3(.32,.37,.43)*bounce+vec3(.45,.62,.77)*rim;
+        }
         vec3 spec=vec3(1.,.87,.71)*softbox(r,vec3(-.85,.42,.38),vec2(.14,.65),rough)*1.12
           +vec3(.63,.8,1.)*softbox(r,vec3(.85,.25,-.26),vec2(.095,.76),rough)*1.55
           +vec3(1.,.95,.89)*softbox(r,vec3(.1,1.,.23),vec2(.78,.20),rough)*.88
@@ -470,7 +542,11 @@ function interactive(src,desc){
         float narrow=pow(max(0.,dot(n,normalize(vec3(-.35,.42,.83)))),mix(155.,14.,rough));
         vec3 refl=(spec+vec3(narrow*.42))*mix(vec3(1.),c,metal)*shine*(.68+edge)*(1.-rough*.63);
         vec3 lit=c*c*light+refl+edge*vec3(.23,.30,.44)*(.21+shine);
-        lit*=mix(.22,1.,ao);
+        if(model==3){
+          // Retain painted colours with a softer contact-shadow range and less blue rim wash.
+          lit=c*c*light+refl*.86+edge*vec3(.13,.17,.22)*(.22+shine*.5);
+          lit*=mix(.38,1.,ao);
+        }else lit*=mix(.22,1.,ao);
         lit+=glow;
         if(model==0&&m==3)lit*=.56+.46*smoothstep(-.38,.49,Q.y-Q.x*.32);
         lit=max(vec3(.0001),lit);
@@ -481,6 +557,7 @@ function interactive(src,desc){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     gl.useProgram(program)
     camera=gl.getUniformLocation(program,'cam')
+    viewControl=gl.getUniformLocation(program,'viewControl')
     if(pano){
       const img=new Image()
       const small=item.id==='bond'&&gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192
@@ -528,26 +605,57 @@ function interactive(src,desc){
         depths=texture(1,'backDepth',program)
       }
     }
-    ready=true;hint.textContent=u.drag;setTimeout(()=>hint.hidden=true,2300);observer.observe(cv);draw()
+    ready=true;hint.textContent=u.viewerHint;setTimeout(()=>hint.hidden=true,4200);observer.observe(cv);draw()
+  }
+  function rotate(x,y){
+    yaw+=x;pitch=clamp(pitch+y,-1.57,1.57);draw()
+  }
+  function pan(dx,dy){
+    panX=clamp(panX+2*dx/Math.max(1,cv.clientWidth),-zoomLevel,zoomLevel)
+    panY=clamp(panY-2*dy/Math.max(1,cv.clientHeight),-zoomLevel,zoomLevel)
+    draw()
   }
   cv.onpointerdown=e=>{
-    if(!e.isPrimary)return
-    cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];hint.hidden=true
+    if(e.pointerType==='mouse'&&![0,1,2].includes(e.button))return
+    e.preventDefault();cv.focus({preventScroll:true})
+    cv.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button!==0})
+    hint.hidden=true
   }
-  cv.onlostpointercapture=()=>drag=null
-  function rotate(x,y){
-    yaw+=x;pitch=Math.max(-1.57,Math.min(1.57,pitch+y));draw()
-  }
+  const clearPointer=e=>pointers.delete(e.pointerId)
+  cv.onpointerup=clearPointer;cv.onpointercancel=clearPointer;cv.onlostpointercapture=clearPointer
+  cv.oncontextmenu=e=>e.preventDefault()
   cv.onpointermove=e=>{
-    if(!drag||!e.isPrimary)return
-    const k=(pano?1.25:3.6)/cv.clientHeight
-    rotate((drag[0]-e.clientX)*k,(e.clientY-drag[1])*k)
-    drag=[e.clientX,e.clientY]
+    const p=pointers.get(e.pointerId)
+    if(!p)return
+    const dx=e.clientX-p.x,dy=e.clientY-p.y
+    const k=(pano?1.25:3.4)/Math.max(1,cv.clientHeight)/Math.sqrt(zoomLevel)
+    if(pointers.size===2){
+      const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1]
+      const old=Math.hypot(p.x-other.x,p.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y)
+      if(old>8&&next>8)setZoom(zoomLevel*next/old)
+      if(!pano)pan(dx*.5,dy*.5)
+      else rotate(-dx*k*.5,-dy*k*.5)
+    }else if(pointers.size===1){
+      if(!pano&&(p.pan||e.shiftKey))pan(dx,dy)
+      else rotate(-dx*k,-dy*k)
+    }
+    p.x=e.clientX;p.y=e.clientY
   }
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();hint.hidden=true
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?cv.clientHeight:1)
+    setZoom(zoomLevel*Math.exp(-clamp(dy,-300,300)*.0018))
+  },{passive:false})
+  cv.ondblclick=resetView
   cv.onkeydown=e=>{
-    if(!e.key.startsWith('Arrow'))return
+    if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','+','=','-','0','Home'].includes(e.key))return
     e.preventDefault();e.stopPropagation();hint.hidden=true
-    rotate(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)
+    if(e.key==='+'||e.key==='=')setZoom(zoomLevel*1.23)
+    else if(e.key==='-')setZoom(zoomLevel/1.23)
+    else if(e.key==='0'||e.key==='Home')resetView()
+    else if(!pano&&e.shiftKey)pan(e.key==='ArrowRight'?22:e.key==='ArrowLeft'?-22:0,e.key==='ArrowDown'?22:e.key==='ArrowUp'?-22:0)
+    else rotate(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)
   }
   init().catch(fail)
 }
@@ -563,7 +671,7 @@ function buildThumbs(){
     const video=src.endsWith('.mp4')
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
-    img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-1.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
+    img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-2.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
     caption.textContent=video&&!item.formats&&!item.spin&&item.id!=='basalt'?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
@@ -579,7 +687,7 @@ function view(dir){
   const src=items[position],video=src.endsWith('mp4')
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
-  stage.classList.toggle('tall',(['olea','tidy'].includes(item.id)||item.id==='roen'&&[4,6].includes(position))&&!video)
+  stage.classList.toggle('tall',(['olea','tidy'].includes(item.id)||item.id==='roen'&&/roen-[24]\.webp$/.test(src))&&!video)
   const caption=item.captions?.[position]||''
   const desc=item.title+' · '+(caption||item.sub)
   const spin=/\.bin(?:\.gz)?$/.test(src)||src.endsWith('.jpg')
@@ -646,7 +754,7 @@ stage.addEventListener('touchend',e=>{
 },{passive:true})
 function show(p){
   item=p;position=p.id==='moru'&&['all','web'].includes(active)?4:0
-  items=Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')
+  items=(p.images||Array.from({length:p.count},(_,i)=>i)).map(i=>media+p.id+'-'+i+'.webp')
   if(p.formats){
     items.unshift(...p.formats.map(name=>media+name+'.mp4'))
     if(matchMedia('(max-width:620px) and (orientation:portrait)').matches)position=1

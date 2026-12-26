@@ -409,3 +409,27 @@ dialog.immersive{width:100vw;height:100dvh;max-height:none;border-radius:0;overf
 .screenView{position:relative;width:100%;height:100%;background:#101011;display:flex;flex-direction:column}
 .screenView .stage{width:100%;height:auto;flex:1;min-height:0;border-radius:0}
 .screenView .surfaceModes{flex:none;margin:8px auto max(8px,env(safe-area-inset-bottom))}
+
+
+/* Interactive model presentation: gallery and immersive viewer share the same controls. */
+.stage:has(canvas){background:radial-gradient(ellipse at 50% 42%,#414a55 0%,#282e36 49%,#13171d 100%)}
+.stage:has(canvas[data-model="roen"]){background:radial-gradient(ellipse at 50% 39%,#475563 0%,#2d3742 48%,#171d24 100%)}
+.stage:has(canvas)::before{background:radial-gradient(ellipse 38% 7% at 50% 92%,#0a0e15a6,transparent)}
+.stage .viewerControls{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:3px;padding:4px;border:1px solid #ffffff29;border-radius:12px;background:#10151cdb;box-shadow:0 6px 24px #0005;backdrop-filter:blur(14px);color:#e7ebf0}
+.stage .viewerControls button{display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;color:inherit;background:transparent;cursor:pointer;border-radius:8px}
+.stage .viewerControls button:hover:not(:disabled){background:#ffffff20;color:#fff}
+.stage .viewerControls button:disabled{opacity:.32;cursor:default}
+.stage .viewerControls button svg{width:19px;height:19px;pointer-events:none}
+.stage .viewerControls .zoomLevel{font:500 11px/1 system-ui;min-width:39px;text-align:center;font-variant-numeric:tabular-nums;color:#d4d8e0}
+.stage .viewerControls button:last-child{border-left:1px solid #ffffff20;border-radius:0 8px 8px 0}
+.stage canvas + .dragHint{max-width:calc(100% - 80px);white-space:normal;text-wrap:balance;top:12px;left:12px;bottom:auto;transform:none}
+@media(min-width:881px){
+  #case .gallery .stage:has(canvas){height:clamp(300px,min(55dvh,40vw),690px)}
+}
+@media(max-width:620px){
+  #case .gallery .stage:has(canvas){height:min(53dvh,90vw)}
+  .stage .viewerControls{right:8px;bottom:8px;padding:3px}
+  .stage .viewerControls button{width:32px;height:32px;min-width:32px;min-height:32px}
+  .stage canvas + .dragHint{top:8px;left:8px;max-width:calc(100% - 66px);font-size:10px}
+}
+.screenView .viewerControls{bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
