@@ -208,11 +208,12 @@ function basaltFrame(points,yaw,pitch,aspect){
   return [scale,-(l+r)*scale/(2*aspect),-(b+t)*scale/2]
 }
 function interactive(src,desc){
-  const dragon=item.id==='basalt'
+  const dragon=item.id==='basalt', selene=item.id==='selene'
   let anatomy
   const pano=src.endsWith('.jpg'), noir=item.id==='noir', roen=item.id==='roen'
   const sculpture=item.sculpture
   const colors={
+    selene:'fff5f5 ffccda 23142f ffd0d5 ffa9b7 a23452 531d38 ffffff e4e4ff b2b2ec ffc6ce 163b50 178c90 41c6bf 251435 f5a328 ffdd19 fff994 382351 ffed3d e87995 451635 9d1c49 750f3b ff789d ffb0b7 ff8491 fff2e7 f8bbbd f48a92 ec8552 ffe484 ffc354 fff3af ffc968 2edbd1 1db7bd 116d90 79f7da 1e92aa 8bf9de 44e4d4 1aa6b7 1283a5 1c486d 1d1a41 2a2553 363269 63efd9 1d193e 14132e 3c3269 2a2256 433777 564587 fff8ee e0d1e6 d1cae7 b5a9d1 fffeff e9dcf2 342d61 242049 129baf 167299 1bbec1 f1e9f9 c6b8da baa8d4 9482b6 ffeb99 ffbe52 191535 e88246 544789 21c4c6 30285e 49407f 35ded1 403675 128aa8 584974 392f59 301936',
     aura:'333333 353e49 222834 282d35 e49264 c47648 181b21 242227 30343c 151821 a09988 f4d8ad 151618 828895 bfa058 367568 eddfc8',
     noir:'383330 231b18 994517 dfad62 ffd997 211f21 141316 83756c',
     whale:'333333 345677 d7ccba 76949b 211e1b 101216 c58244 075062 098992 f0e6d4 222026 ae7246 dcc4a4 c7a789 b6845e 533725 1d2a33 498779 373945 555158',
@@ -229,19 +230,19 @@ function interactive(src,desc){
   stage.append(cv,hint)
   cv.dataset.model=item.id
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
-  let yaw=pano?(item.id==='bond' ? .01:position?1.57:-.22):item.id==='basalt' ? .75 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
+  let yaw=pano?(item.id==='bond' ? .01:position?1.57:-.22):item.id==='basalt' ? .75 : selene ? .10 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,count,frame
   const homeYaw=yaw,homePitch=pitch, pointers=new Map()
   let zoomLevel=1,panX=0,panY=0
   const minZoom=pano ? .8 : .7,maxZoom=pano ? 2.8 : 4
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
   const modes=document.createElement('div')
-  let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths
+  let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths,seleneSolid=0,seleneInkEnd=0
   modes.className='surfaceModes'
   if(!pano){
     modes.setAttribute('role','group')
     modes.setAttribute('aria-label',u.surface)
-    const labels=[u.materials,'Clay']
+    const labels=[u.materials,selene?u.wireframe:'Clay']
     labels.forEach((label,index)=>{
       const b=document.createElement('button')
       b.type='button'
@@ -348,7 +349,23 @@ function interactive(src,desc){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces)
     const triangles=(start,end)=>gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
     gl.uniform1i(pass,mode)
-    if(noir&&mode===0){
+    if(selene){
+      gl.disable(gl.CULL_FACE)
+      if(mode===1){
+        gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)
+        triangles(0,seleneSolid)
+        gl.disable(gl.POLYGON_OFFSET_FILL)
+        gl.uniform1i(pass,2)
+        gl.depthFunc(gl.LEQUAL)
+        gl.drawElements(gl.LINES,count-seleneInkEnd,gl.UNSIGNED_INT,seleneInkEnd*4)
+        gl.depthFunc(gl.LESS)
+      }else{
+        triangles(0,seleneSolid)
+        gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
+        triangles(seleneSolid,seleneInkEnd)
+        gl.disable(gl.CULL_FACE)
+      }
+    }else if(noir&&mode===0){
       // Capture the far surfaces, then refract the solids and perfume through each successive layer.
       function capture(unit,image){
         gl.activeTexture(gl.TEXTURE0+unit)
@@ -452,7 +469,7 @@ function interactive(src,desc){
       void main(){
         P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
         vec3 q=turn(P);Q=q;
-        float perspective=${noir?'1.':'1.-q.z*.12'};
+        float perspective=${(noir||selene)?'1.':'1.-q.z*.12'};
         vec2 projected=q.xy*cam.w*${roen?'.88':sculpture?'.92':'.92'}*viewControl.x/vec2(cam.z,1.);
         gl_Position=vec4(projected+viewControl.yz*perspective,-q.z*.7,perspective);
       }`)
@@ -463,6 +480,21 @@ function interactive(src,desc){
         float b=cam.y;
         vec3 d=normalize(vec3(r.x,r.y*cos(b)+sin(b),cos(b)-r.y*sin(b)));
         color=texture(tex,vec2(fract(.5+(cam.x+atan(d.x,d.z))/6.2831853),.5-asin(clamp(d.y,-1.,1.))/3.14159265));
+      }`:selene?`
+      in vec3 N,P,Q;
+      in float occlusion;
+      flat in int m;
+      uniform int pass;
+      const vec3 paint[]=vec3[](${palette});
+      out vec4 color;
+      void main(){
+        if(pass==2){color=vec4(.10,.16,.24,1.);return;}
+        if(pass==1){
+          vec3 n=normalize(N);
+          float s=.70+.26*max(0.,dot(n,normalize(vec3(-.4,.65,.65))));
+          color=vec4(vec3(.76,.84,.90)*s,1.);return;
+        }
+        color=vec4(paint[clamp(m,0,paint.length()-1)],1.);
       }`:`
       in vec3 N,P,Q;
       in float occlusion;
@@ -704,7 +736,13 @@ function interactive(src,desc){
         for(let i=7,j=0;i<v.length;i+=8,j++)v[i]=(ao[j]??230)*128
       }
       if(stopped)return
-      const end=4+new Uint32Array(data,0,1)[0]*16
+      const header=selene?16:4
+      const end=header+new Uint32Array(data,0,1)[0]*16
+      if(selene){
+        const h=new Uint32Array(data,0,4)
+        seleneSolid=h[1];seleneInkEnd=h[1]+h[2]
+        if(end+4*(seleneInkEnd+h[3])!==data.byteLength)throw Error('Invalid Selene mesh')
+      }
       if(dragon){
         anatomy=basaltGeometry(new Int16Array(data,4,(end-4)/2),new Uint32Array(data,end))
         gl.uniform2f(gl.getUniformLocation(program,'eyeAxis'),anatomy.axis,anatomy.split)
@@ -713,7 +751,7 @@ function interactive(src,desc){
       }
       gl.enable(gl.DEPTH_TEST)
       gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-      gl.bufferData(gl.ARRAY_BUFFER,new Int16Array(data,4,(end-4)/2),gl.STATIC_DRAW)
+      gl.bufferData(gl.ARRAY_BUFFER,new Int16Array(data,header,(end-header)/2),gl.STATIC_DRAW)
       for(const i of [0,1]){
         gl.enableVertexAttribArray(i)
         gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
@@ -799,7 +837,7 @@ function buildThumbs(){
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
     img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-2.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
-    caption.textContent=video&&!item.formats&&!item.spin&&item.id!=='basalt'?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
+    caption.textContent=video&&!item.formats&&!item.spin&&item.id!=='basalt'&&item.id!=='selene'?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
     b.title=caption.textContent
@@ -807,6 +845,19 @@ function buildThumbs(){
     b.onclick=()=>{if(i!==position)view(i-position)}
     thumbs.append(b)
   })
+}
+// Reassemble the original 1080p showcase byte-for-byte from static parts.
+let seleneVideoPromise
+function seleneVideo(){
+  if(!seleneVideoPromise)seleneVideoPromise=Promise.all(Array.from({length:6},async(_,i)=>{
+    const response=await fetch(media+'selene-video/'+String(i).padStart(2,'0')+'.part')
+    if(!response.ok)throw new Error('Showcase unavailable: '+response.status)
+    return response.arrayBuffer()
+  })).then(parts=>{
+    if(parts.reduce((sum,part)=>sum+part.byteLength,0)!==20127288)throw new Error('Incomplete showcase')
+    return URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))
+  }).catch(error=>{seleneVideoPromise=null;throw error})
+  return seleneVideoPromise
 }
 function view(dir){
   releaseViewer?.();releaseViewer=null
@@ -822,11 +873,18 @@ function view(dir){
   else if(video){
     const el=document.createElement('video')
     el.controls=true;el.playsInline=true;el.preload='metadata'
-    el.src=src
+    if(item.id==='selene'){
+      const status=document.createElement('span')
+      status.className='dragHint';status.setAttribute('role','status');status.textContent=u.loading
+      stage.append(status)
+      seleneVideo().then(url=>{if(el.isConnected){el.src=url;status.remove()}}).catch(error=>{
+        console.warn(error);if(status.isConnected)status.textContent=u.unavailable
+      })
+    }else el.src=src
     if(item.formats){
       el.poster=src.replace('.mp4','-poster.webp')
       if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
-    }else if(item.count===1||item.id==='roen'||item.id==='basalt')el.poster=media+item.id+'-0.webp'
+    }else if(item.count===1||item.id==='roen'||item.id==='basalt'||item.id==='selene')el.poster=media+item.id+'-0.webp'
     el.setAttribute('aria-label',desc)
     if(['pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
     if(item.id==='pulse'){
@@ -890,7 +948,8 @@ function show(p){
     else items.splice(1,0,media+p.id+'.mp4')
   }
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
-  if(p.id==='basalt')items=[media+'basalt.bin.gz',media+'basalt.mp4',...Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')]
+  if(p.id==='selene')items=[media+'selene.bin.gz',media+'selene.mp4',media+'selene-0.webp']
+  else if(p.id==='basalt')items=[media+'basalt.bin.gz',media+'basalt.mp4',...Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')]
   else if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
   if(p.id==='bond')items.unshift(media+'bond-view0.jpg')
   else if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
