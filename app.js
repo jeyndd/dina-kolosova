@@ -237,7 +237,7 @@ function interactive(src,desc){
   const minZoom=pano ? .8 : .7,maxZoom=pano ? 2.8 : 4
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
   const modes=document.createElement('div')
-  let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths,seleneSolid=0,seleneInkEnd=0
+  let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths,seleneSolid=0,seleneInkEnd=0,seleneWireVAO
   modes.className='surfaceModes'
   if(!pano){
     modes.setAttribute('role','group')
@@ -352,13 +352,11 @@ function interactive(src,desc){
     if(selene){
       gl.disable(gl.CULL_FACE)
       if(mode===1){
-        gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)
-        triangles(0,seleneSolid)
-        gl.disable(gl.POLYGON_OFFSET_FILL)
-        gl.uniform1i(pass,2)
-        gl.depthFunc(gl.LEQUAL)
-        gl.drawElements(gl.LINES,count-seleneInkEnd,gl.UNSIGNED_INT,seleneInkEnd*4)
-        gl.depthFunc(gl.LESS)
+        // Render original mesh edges in the same fragment pass as the visible surface.
+        // No separate line pass or depth bias, so hidden edges cannot paint the silhouette.
+        gl.bindVertexArray(seleneWireVAO)
+        gl.drawArrays(gl.TRIANGLES,0,seleneSolid)
+        gl.bindVertexArray(null)
       }else{
         triangles(0,seleneSolid)
         gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)
@@ -461,6 +459,7 @@ function interactive(src,desc){
       out float occlusion;
       out vec3 N,P,Q;
       flat out int m;
+      ${selene?'out vec3 bary; flat out int edgeMask;':''}
       vec3 turn(vec3 v){
         float a=cam.x,b=cam.y;
         float z=v.x*sin(a)-v.y*cos(a);
@@ -468,6 +467,7 @@ function interactive(src,desc){
       }
       void main(){
         P=pos.xyz/32766.;m=int(pos.w);N=turn(normal.xyz);occlusion=normal.w/32766.;
+        ${selene?'int k=gl_VertexID%3; bary=vec3(k==0?1.:0.,k==1?1.:0.,k==2?1.:0.); edgeMask=int(normal.w);':''}
         vec3 q=turn(P);Q=q;
         float perspective=${(noir||selene)?'1.':'1.-q.z*.12'};
         vec2 projected=q.xy*cam.w*${roen?'.88':sculpture?'.92':'.92'}*viewControl.x/vec2(cam.z,1.);
@@ -484,15 +484,22 @@ function interactive(src,desc){
       in vec3 N,P,Q;
       in float occlusion;
       flat in int m;
+      in vec3 bary;
+      flat in int edgeMask;
       uniform int pass;
       const vec3 paint[]=vec3[](${palette});
       out vec4 color;
       void main(){
-        if(pass==2){color=vec4(.10,.16,.24,1.);return;}
         if(pass==1){
           vec3 n=normalize(N);
-          float s=.70+.26*max(0.,dot(n,normalize(vec3(-.4,.65,.65))));
-          color=vec4(vec3(.76,.84,.90)*s,1.);return;
+          float s=.74+.23*max(0.,dot(n,normalize(vec3(-.4,.65,.65))));
+          vec3 d=fwidth(bary);
+          vec3 coverage=1.-smoothstep(d*.30,d*1.25,bary);
+          float edge=0.;
+          if((edgeMask&1)!=0)edge=max(edge,coverage.x);
+          if((edgeMask&2)!=0)edge=max(edge,coverage.y);
+          if((edgeMask&4)!=0)edge=max(edge,coverage.z);
+          color=vec4(mix(vec3(.76,.84,.90)*s,vec3(.17,.24,.32),edge*.92),1.);return;
         }
         color=vec4(paint[clamp(m,0,paint.length()-1)],1.);
       }`:`
@@ -761,6 +768,33 @@ function interactive(src,desc){
       const indices=new Uint32Array(data,end)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
       count=indices.length
+      if(selene){
+        const points=new Int16Array(data,header,(end-header)/2)
+        // Exported original mesh edges use dedicated vertices: match their exact quantized positions.
+        const keys=Array.from({length:points.length/8},(_,i)=>points[i*8]+','+points[i*8+1]+','+points[i*8+2])
+        const edgeKey=(a,b)=>keys[a]<keys[b]?keys[a]+'|'+keys[b]:keys[b]+'|'+keys[a]
+        const original=new Set()
+        for(let i=seleneInkEnd;i<indices.length;i+=2)original.add(edgeKey(indices[i],indices[i+1]))
+        const wire=new Int16Array(seleneSolid*8)
+        for(let i=0;i<seleneSolid;i+=3){
+          const a=indices[i],b=indices[i+1],c=indices[i+2]
+          const mask=(original.has(edgeKey(b,c))?1:0)|(original.has(edgeKey(c,a))?2:0)|(original.has(edgeKey(a,b))?4:0)
+          for(let j=0;j<3;j++){
+            const v=indices[i+j]*8,at=(i+j)*8
+            wire.set(points.subarray(v,v+8),at)
+            wire[at+7]=mask
+          }
+        }
+        seleneWireVAO=gl.createVertexArray()
+        gl.bindVertexArray(seleneWireVAO)
+        gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+        gl.bufferData(gl.ARRAY_BUFFER,wire,gl.STATIC_DRAW)
+        for(const i of [0,1]){
+          gl.enableVertexAttribArray(i)
+          gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)
+        }
+        gl.bindVertexArray(null)
+      }
       pass=gl.getUniformLocation(program,'pass')
       if(noir){
         const points=new Int16Array(data,4,(end-4)/2)
