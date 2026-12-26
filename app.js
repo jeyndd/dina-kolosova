@@ -119,14 +119,54 @@ $('#more').onclick=()=>{
 filter()
 const thumbs=$('.thumbs')
 let releaseViewer
+// Sample the actual silhouette once per occupied cell, including wing and tail tips.
+function basaltGeometry(v){
+  const cells=new Set(), points=[], eyes=[]
+  let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
+  for(let i=0;i<v.length;i+=8){
+    const x=v[i],y=v[i+1],z=v[i+2]
+    const key=((x+32768)>>9)*16384+((y+32768)>>9)*128+((z+32768)>>9)
+    if(!cells.has(key)){cells.add(key);points.push(x/32766,y/32766,z/32766)}
+    if(v[i+3]===4){
+      eyes.push(i)
+      for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],v[i+j]);hi[j]=Math.max(hi[j],v[i+j])}
+    }
+  }
+  const axis=hi[0]-lo[0]>hi[1]-lo[1]?0:1
+  const split=eyes.length?(lo[axis]+hi[axis])/65532:0
+  const bounds=[0,1].map(side=>{
+    let a=Infinity,b=-Infinity,d=Infinity,e=-Infinity
+    for(const i of eyes){
+      if(Number(v[i+axis]/32766>split)!==side)continue
+      a=Math.min(a,v[i+1-axis]);b=Math.max(b,v[i+1-axis])
+      d=Math.min(d,v[i+2]);e=Math.max(e,v[i+2])
+    }
+    return a<b&&d<e?[(a+b)/65532,(d+e)/65532,(b-a)/65532,(e-d)/65532]:[0,0,1,1]
+  })
+  return {points:new Float32Array(points),axis,split,bounds}
+}
+function basaltFrame(points,yaw,pitch,aspect){
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch)
+  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity
+  for(let i=0;i<points.length;i+=3){
+    const x=points[i],y=points[i+1],z=points[i+2],depth=x*sa-y*ca
+    const w=1-(depth*cb+z*sb)*.12
+    const u=(x*ca+y*sa)/w,v=(z*cb-depth*sb)/w
+    l=Math.min(l,u);r=Math.max(r,u);b=Math.min(b,v);t=Math.max(t,v)
+  }
+  const scale=Math.min(1.81*aspect/(r-l+.045),1.78/(t-b+.045))
+  return [scale,-(l+r)*scale/(2*aspect),-(b+t)*scale/2]
+}
 function interactive(src,desc){
+  const dragon=item.id==='basalt'
+  let anatomy
   const pano=src.endsWith('.jpg'), noir=item.id==='noir', roen=item.id==='roen'
   const sculpture=item.sculpture
   const colors={
     aura:'333333 353e49 222834 282d35 e49264 c47648 181b21 242227 30343c 151821 a09988 f4d8ad 151618 828895 bfa058 367568 eddfc8',
     noir:'383330 231b18 994517 dfad62 ffd997 211f21 141316 83756c',
     whale:'333333 345677 d7ccba 76949b 211e1b 101216 c58244 075062 098992 f0e6d4 222026 ae7246 dcc4a4 c7a789 b6845e 533725 1d2a33 498779 373945 555158',
-    basalt:'46515a 506579 cca77c 655a4a ffaa30 682c31 c5784f 43545f 506477',
+    basalt:'283641 374b59 b99b72 66554a d58428 56252b b96943 30414b 354953',
     roen:'444444 1d1717 976438 484347 968a7b ac7347 3e2922 e3cbad 216070 76462b 303a4c dfaa62 123546 788493 201519 a16742 755334 348783 ffac47 9e603d 291913 30180b 459697'
   }
   const palette=(colors[item.id]||'000000').split(' ').map(hex=>
@@ -320,8 +360,14 @@ function interactive(src,desc){
       if(resized){cv.width=w;cv.height=h}
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-      gl.uniform4f(camera,yaw,pitch,w/h,Math.min(w/h,1))
-      gl.uniform3f(viewControl,zoomLevel,panX,panY)
+      if(dragon){
+        const [scale,x,y]=basaltFrame(anatomy.points,yaw,pitch,w/h)
+        gl.uniform4f(camera,yaw,pitch,w/h,scale/.92)
+        gl.uniform3f(viewControl,zoomLevel,panX+x*zoomLevel,panY+y*zoomLevel)
+      }else{
+        gl.uniform4f(camera,yaw,pitch,w/h,Math.min(w/h,1))
+        gl.uniform3f(viewControl,zoomLevel,panX,panY)
+      }
       if(pano)gl.drawArrays(gl.TRIANGLES,0,3)
       else surface(w,h,resized)
     })
@@ -389,6 +435,8 @@ function interactive(src,desc){
                    mix(mix(grain(i+vec3(0,0,1)),grain(i+vec3(1,0,1)),f.x),mix(grain(i+vec3(0,1,1)),grain(i+vec3(1)),f.x),f.y),f.z);
       }
       uniform int pass;
+      uniform vec2 eyeAxis;
+      uniform vec4 eyeA,eyeB;
       uniform sampler2D underlay,backDepth;
       vec3 studio(vec3 d){
         vec3 env=vec3(.034,.032,.031)+vec3(.095,.078,.057)*smoothstep(-.65,.73,d.y);
@@ -493,12 +541,26 @@ function interactive(src,desc){
           if(m==1||m==2)c*=.95+.09*sin(31.*P.x+sin(45.*P.z))*sin(35.*P.y+P.x*15.);
           if(m==9)shine=.09;
         }else if(model==4){
-          rough=.67;shine=.22;
-          float detail=grain(floor(P*720.));
-          c*=.85+.25*detail;
-          if(m==6){rough=.58;shine=.15;c*=.89+.17*sin(P.z*96.+sin(P.x*44.)*2.);}
-          if(m==4){rough=.16;shine=.52;glow=vec3(.19,.075,.005);}
-          if(m==2||m==3){rough=.43;shine=.38;}
+          float mottling=noise3(P*23.)-.5;
+          rough=.59;shine=.12;
+          c*=1.+.14*mottling;
+          if(m==6){
+            rough=.78;shine=.065;
+            c*=.95+.16*mottling;
+          }
+          if(m==2||m==3){rough=.49;shine=.15;}
+          if(m==4){
+            vec2 xy=eyeAxis.x<.5?P.xy:P.yx;
+            vec4 bounds=xy.x>eyeAxis.y?eyeB:eyeA;
+            vec2 iris=(vec2(xy.y,P.z)-bounds.xy)/max(bounds.zw,vec2(.00001));
+            float dist=length(iris*vec2(4.6,1.04));
+            float aa=clamp(fwidth(dist),.035,.45);
+            float pupil=1.-smoothstep(.77-aa,.77+aa,dist);
+            c=mix(vec3(.98,.54,.105),vec3(.43,.13,.018),smoothstep(.44,1.,length(iris)));
+            c=mix(c,vec3(.016,.012,.008),pupil);
+            glow=vec3(.13,.042,.003)*(1.-pupil);
+            rough=.19;shine=.09;
+          }
         }else{
           // Roen: distinct satin paint, patinated brass, steel, leather and stone.
           float footprint=length(fwidth(P));
@@ -546,6 +608,15 @@ function interactive(src,desc){
           // Retain painted colours with a softer contact-shadow range and less blue rim wash.
           lit=c*c*light+refl*.86+edge*vec3(.13,.17,.22)*(.22+shine*.5);
           lit*=mix(.38,1.,ao);
+        }else if(model==4){
+          float wrap=max(0.,(dot(n,normalize(vec3(-.63,.88,.44)))+.14)/1.14);
+          float back=pow(max(0.,dot(n,normalize(vec3(.5,.72,-.55)))),2.);
+          vec3 soft=vec3(.105,.118,.13)+vec3(1.32,1.22,1.11)*wrap
+                   +vec3(.22,.29,.35)*fill+vec3(.64,.76,.90)*back;
+          if(m==6)soft+=vec3(.27,.115,.051)*(.35+.65*abs(n.z));
+          lit=c*c*soft+refl*.64+vec3(.014,.022,.029)*edge;
+          lit*=mix(.16,1.,clamp(occlusion,0.,1.));
+          if(m==4)lit=c*c*(.47+.44*wrap)+vec3(.84)*pow(max(0.,dot(n,normalize(vec3(-.32,.38,.87)))),110.);
         }else lit*=mix(.22,1.,ao);
         lit+=glow;
         if(model==0&&m==3)lit*=.56+.46*smoothstep(-.38,.49,Q.y-Q.x*.32);
@@ -584,6 +655,12 @@ function interactive(src,desc){
       }
       if(stopped)return
       const end=4+new Uint32Array(data,0,1)[0]*16
+      if(dragon){
+        anatomy=basaltGeometry(new Int16Array(data,4,(end-4)/2))
+        gl.uniform2f(gl.getUniformLocation(program,'eyeAxis'),anatomy.axis,anatomy.split)
+        gl.uniform4fv(gl.getUniformLocation(program,'eyeA'),anatomy.bounds[0])
+        gl.uniform4fv(gl.getUniformLocation(program,'eyeB'),anatomy.bounds[1])
+      }
       gl.enable(gl.DEPTH_TEST)
       gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
       gl.bufferData(gl.ARRAY_BUFFER,new Int16Array(data,4,(end-4)/2),gl.STATIC_DRAW)
