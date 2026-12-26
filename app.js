@@ -120,7 +120,57 @@ filter()
 const thumbs=$('.thumbs')
 let releaseViewer
 // Sample the actual silhouette once per occupied cell, including wing and tail tips.
-function basaltGeometry(v){
+// Side-view depth test at load time. Only the exposed iris should guide the pupil.
+function exposedEye(v,tri,axis,side,box){
+  const n=80,depth=new Float32Array(n*n).fill(-Infinity),mask=new Uint8Array(n*n)
+  const u=1-axis,sign=side?1:-1
+  const [left,right,low,high]=box,sx=n/(right-left),sy=n/(high-low)
+  for(let k=0;k<tri.length;k+=3){
+    const i=tri[k]*8,j=tri[k+1]*8,h=tri[k+2]*8
+    const a=v[i+u],b=v[j+u],c=v[h+u]
+    if(Math.max(a,b,c)<left||Math.min(a,b,c)>right)continue
+    const d=v[i+2],e=v[j+2],f=v[h+2]
+    if(Math.max(d,e,f)<low||Math.min(d,e,f)>high)continue
+    const det=(b-a)*(f-d)-(c-a)*(e-d)
+    if(!det)continue
+    const x0=Math.max(0,Math.floor((Math.min(a,b,c)-left)*sx))
+    const x1=Math.min(n-1,Math.floor((Math.max(a,b,c)-left)*sx))
+    const y0=Math.max(0,Math.floor((Math.min(d,e,f)-low)*sy))
+    const y1=Math.min(n-1,Math.floor((Math.max(d,e,f)-low)*sy))
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const dx=left+(x+.5)/sx-a,dy=low+(y+.5)/sy-d
+      const s=(dx*(f-d)-dy*(c-a))/det,t=(dy*(b-a)-dx*(e-d))/det
+      if(s<0||t<0||s+t>1)continue
+      const z=sign*((1-s-t)*v[i+axis]+s*v[j+axis]+t*v[h+axis]),p=y*n+x
+      if(z>depth[p]){depth[p]=z;mask[p]=Number(v[i+3]===4)}
+    }
+  }
+  // Ignore tiny gaps between scales and choose the centre of the main opening.
+  let main=[]
+  for(let p=0;p<mask.length;p++){
+    if(!mask[p])continue
+    const group=[p];mask[p]=0
+    for(let q=0;q<group.length;q++){
+      const j=group[q]
+      for(const m of [j-n,j+n,j-1,j+1]){
+        if(mask[m]&&Math.abs(m%n-j%n)<=1){mask[m]=0;group.push(m)}
+      }
+    }
+    if(group.length>main.length)main=group
+  }
+  if(main.length<24)return [(left+right)/65532,(low+high)/65532,(right-left)/65532,(high-low)/65532]
+  let x=0,y=0
+  for(const p of main){x+=p%n+.5;y+=Math.floor(p/n)+.5}
+  x/=main.length;y/=main.length
+  let col=0,row=0
+  for(const p of main){
+    if(Math.abs(p%n+.5-x)<2)col++
+    if(Math.abs(Math.floor(p/n)+.5-y)<2)row++
+  }
+  return [(left+x/sx)/32766,(low+y/sy)/32766,
+    Math.max(10,row/8)/sx/32766,Math.max(6,col/8)/sy/32766]
+}
+function basaltGeometry(v,tri){
   const cells=new Set(), points=[], eyes=[]
   let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
   for(let i=0;i<v.length;i+=8){
@@ -141,7 +191,7 @@ function basaltGeometry(v){
       a=Math.min(a,v[i+1-axis]);b=Math.max(b,v[i+1-axis])
       d=Math.min(d,v[i+2]);e=Math.max(e,v[i+2])
     }
-    return a<b&&d<e?[(a+b)/65532,(d+e)/65532,(b-a)/65532,(e-d)/65532]:[0,0,1,1]
+    return a<b&&d<e?exposedEye(v,tri,axis,side,[a,b,d,e]):[0,0,1,1]
   })
   return {points:new Float32Array(points),axis,split,bounds}
 }
@@ -553,7 +603,7 @@ function interactive(src,desc){
             vec2 xy=eyeAxis.x<.5?P.xy:P.yx;
             vec4 bounds=xy.x>eyeAxis.y?eyeB:eyeA;
             vec2 iris=(vec2(xy.y,P.z)-bounds.xy)/max(bounds.zw,vec2(.00001));
-            float dist=length(iris*vec2(4.6,1.04));
+            float dist=length(iris*vec2(3.95,.88));
             float aa=clamp(fwidth(dist),.035,.45);
             float pupil=1.-smoothstep(.77-aa,.77+aa,dist);
             c=mix(vec3(.98,.54,.105),vec3(.43,.13,.018),smoothstep(.44,1.,length(iris)));
@@ -656,7 +706,7 @@ function interactive(src,desc){
       if(stopped)return
       const end=4+new Uint32Array(data,0,1)[0]*16
       if(dragon){
-        anatomy=basaltGeometry(new Int16Array(data,4,(end-4)/2))
+        anatomy=basaltGeometry(new Int16Array(data,4,(end-4)/2),new Uint32Array(data,end))
         gl.uniform2f(gl.getUniformLocation(program,'eyeAxis'),anatomy.axis,anatomy.split)
         gl.uniform4fv(gl.getUniformLocation(program,'eyeA'),anatomy.bounds[0])
         gl.uniform4fv(gl.getUniformLocation(program,'eyeB'),anatomy.bounds[1])
