@@ -413,7 +413,7 @@ function interactive(src,desc){
     collapse();expand.remove();controls.remove()
     modes.remove();cv.remove()
     const img=new Image()
-    img.src=media+item.id+(roen?'-2.webp':'-0.webp');img.alt=item.title
+    img.src=media+item.id+(roen?'-2.webp':'-0.webp')+(item.id==='selene'?'?v=2':'');img.alt=item.title
     stage.prepend(img);hint.textContent=u.unavailable
   }
   function draw(){
@@ -837,6 +837,7 @@ function buildThumbs(){
     const b=document.createElement('button'),img=new Image(),caption=document.createElement('span')
     img.alt=''
     img.src=/\.bin(?:\.gz)?$/.test(src)?media+'thumb/'+item.id+(item.id==='roen'?'-2.webp':'-0.webp'):video?(item.formats?src.replace('.mp4','-poster.webp'):media+item.id+'-play.webp'):media+'thumb/'+src.split('/').pop()
+    if(item.id==='selene'&&!img.src.includes('?'))img.src+='?v=2'
     caption.textContent=video&&!item.formats&&!item.spin&&item.id!=='basalt'&&item.id!=='selene'?u.video+' '+item.video:item.captions?.[i]||u.image+' '+(i+1)
     b.classList.toggle('clip',video)
     b.setAttribute('aria-label',(i+1)+' '+u.of+' '+items.length+' · '+caption.textContent)
@@ -884,7 +885,7 @@ function view(dir){
     if(item.formats){
       el.poster=src.replace('.mp4','-poster.webp')
       if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
-    }else if(item.count===1||item.id==='roen'||item.id==='basalt'||item.id==='selene')el.poster=media+item.id+'-0.webp'
+    }else if(item.count===1||item.id==='roen'||item.id==='basalt'||item.id==='selene')el.poster=media+item.id+'-0.webp'+(item.id==='selene'?'?v=2':'')
     el.setAttribute('aria-label',desc)
     if(['pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
     if(item.id==='pulse'){
@@ -948,7 +949,7 @@ function show(p){
     else items.splice(1,0,media+p.id+'.mp4')
   }
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
-  if(p.id==='selene')items=[media+'selene.bin.gz',media+'selene.mp4',media+'selene-0.webp']
+  if(p.id==='selene')items=[media+'selene.bin.gz',media+'selene.mp4',media+'selene-0.webp?v=2']
   else if(p.id==='basalt')items=[media+'basalt.bin.gz',media+'basalt.mp4',...Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')]
   else if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
   if(p.id==='bond')items.unshift(media+'bond-view0.jpg')
