@@ -139,7 +139,7 @@ function interactive(src,desc){
   stage.append(cv,hint)
   cv.dataset.model=item.id
   const gl=cv.getContext('webgl2',{alpha:true,antialias:true})
-  let yaw=pano?(position?1.57:-.22):item.id==='basalt' ? .75 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
+  let yaw=pano?(item.id==='bond' ? .01:position?1.57:-.22):item.id==='basalt' ? .75 : sculpture ? .16 : noir ? .22 : .78,pitch=pano?-.18:sculpture ? .15 : noir ? .07 : .23
   let stopped=false,ready=false,drag,count,frame
   const modes=document.createElement('div')
   let mode=0,pass,faces,glassEnd,liquidEnd,scene,depths
@@ -483,7 +483,9 @@ function interactive(src,desc){
     camera=gl.getUniformLocation(program,'cam')
     if(pano){
       const img=new Image()
-      img.src=src;await img.decode()
+      const small=item.id==='bond'&&gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192
+      img.src=small?src.replace('.jpg','-4k.jpg'):src
+      await img.decode()
       if(stopped)return
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
@@ -655,7 +657,8 @@ function show(p){
   if(p.spin)items=[media+p.id+'.bin',media+p.id+'.mp4',media+p.id+'-0.webp']
   if(p.id==='basalt')items=[media+'basalt.bin.gz',media+'basalt.mp4',...Array.from({length:p.count},(_,i)=>media+p.id+'-'+i+'.webp')]
   else if(p.sculpture)items.unshift(media+p.id+'.bin.gz')
-  if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
+  if(p.id==='bond')items.unshift(media+'bond-view0.jpg')
+  else if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
   if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
   $('#title').textContent=p.title
