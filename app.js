@@ -118,6 +118,7 @@ $('#more').onclick=()=>{
 }
 filter()
 const thumbs=$('.thumbs')
+const screenNote=$('.screen-note')
 let releaseViewer
 // Sample the actual silhouette once per occupied cell, including wing and tail tips.
 // Side-view depth test at load time. Only the exposed iris should guide the pupil.
@@ -902,6 +903,8 @@ function view(dir){
   stage.replaceChildren()
   stage.classList.toggle('tall',(['olea','tidy'].includes(item.id)||item.id==='roen'&&/roen-[24]\.webp$/.test(src))&&!video)
   const caption=item.captions?.[position]||''
+  screenNote.textContent=item.notes?.[position]||''
+  screenNote.hidden=!screenNote.textContent
   const desc=item.title+' · '+(caption||item.sub)
   const spin=/\.bin(?:\.gz)?$/.test(src)||src.endsWith('.jpg')
   if(spin)interactive(src,desc)
@@ -989,17 +992,24 @@ function show(p){
   if(p.id==='bond')items.unshift(media+'bond-view0.jpg')
   else if(p.tour)items=[media+'arc-view0.jpg',media+'arc-view1.jpg',items[0],items[2],items[1]]
   if(p.video&&!p.formats&&active==='video')position=items.findIndex(f=>f.endsWith('mp4'))
+  if(p.id==='roen' && location.hash==='#case-roen-portrait'){
+    position=items.indexOf(media+'roen-3.webp')
+  }
+  box.classList.toggle('cinema-case',p.id==='cinema')
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
   $('#title').textContent=p.title
   $('#sub').textContent=p.sub
   $('dl').replaceChildren()
-  for(const key of ['task','role','tools','result']){
+  for(const key of ['task','role','tools','solution','result']){
     if(!p[key])continue
     const term=document.createElement('dt'),desc=document.createElement('dd')
     term.textContent=u[key];desc.textContent=p[key];$('dl').append(term,desc)
   }
   $('#demo').hidden=!p.demo
-  if(p.demo)$('#demo').href=p.demo
+  if(p.demo){
+    $('#demo').href=p.demo
+    $('#demo').firstChild.textContent=p.visit||u.demo
+  }
   $('details').hidden=!p.credit;$('details').open=false
   $('details p').textContent=p.credit||''
   buildThumbs()
@@ -1007,8 +1017,10 @@ function show(p){
   if(!box.open)box.showModal()
   box.scrollTop=0
 }
+const aliases=new Map([['reels','pauza'],['roen-portrait','roen']])
 function route(){
-  const p=byId(location.hash==='#case-reels'?'pauza':location.hash.replace('#case-',''))
+  const routeId=location.hash.replace('#case-','')
+  const p=byId(aliases.get(routeId)||routeId)
   if(p)show(p)
   else{
     const wasOpen=box.open
@@ -1024,9 +1036,9 @@ function dismiss(){
   if(history.state?.opened)history.back()
   else{history.replaceState(null,'',location.pathname+location.search);route()}
 }
-$$('.card').forEach(a=>a.onclick=e=>{
+$$('.card, .pick').forEach(a=>a.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey)return
-  e.preventDefault();openCase(a.dataset.id)
+  e.preventDefault();openCase(a.hash.slice(6))
 })
 $('#case .exit').onclick=dismiss
 box.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
