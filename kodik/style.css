@@ -1731,3 +1731,35 @@ a.row:hover {
     display: none;
   }
 }
+
+.language {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 900;
+}
+.language:hover { color: var(--yellow); border-color: currentColor }
+header nav { margin-inline: auto }
+header .profile { margin-left: 14px }
+:lang(en) h1 { font-size: min(5.6vw, 79px) }
+@media (max-width: 1000px) {
+  header nav { gap: 14px }
+  header .profile { margin-left: 8px }
+}
+@media (max-width: 850px) {
+  .language { margin-left: auto }
+}
+@media (max-width: 740px) {
+  :lang(en) h1 { font-size: min(11vw, 59px) }
+}
+@media (max-width: 550px) {
+  .language { min-width: 35px; min-height: 35px; font-size: 12px }
+}
+@media (max-width: 399px) {
+  header .profile { font-size: 0; padding: 8px; gap: 0 }
+  header .profile svg { width: 20px; height: 20px }
+}
