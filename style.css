@@ -467,7 +467,8 @@ dialog.immersive{width:100vw;height:100dvh;max-height:none;border-radius:0;overf
   .selection-heading a:hover,.pick:hover .label svg { color:var(--hot) }
   .pick:hover .label svg { translate:3px -3px }
   .pick:hover .cover:not(.website) img { transform:scale(1.045) }
-  .pick:hover .browser { transform:translateX(-4%) scale(1.04) }
+  .card.cinema:hover .phone { transform:none }
+  .card.cinema:hover .browser, .pick:hover .browser { transform:translateX(-4%) scale(1.04) }
 }
 .screen-note {
   margin:12px 0 16px;
