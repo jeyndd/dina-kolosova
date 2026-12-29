@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="562" viewBox="0 0 900 562" font-family="Arial,sans-serif" fill="#f5f7f7">
+  <!-- English interface labels, aligned to media/cinema.webp. -->
+  <defs>
+    <linearGradient id="violet"><stop stop-color="#9864f7"/><stop offset="1" stop-color="#b66ef7"/></linearGradient>
+    <linearGradient id="hero"><stop stop-color="#0f1312"/><stop offset=".8" stop-color="#101413"/><stop offset="1" stop-color="#121714"/></linearGradient>
+  </defs>
+  <path fill="#0e1015" d="M470 16h43v14h-43z M576 16h102v14H576z"/>
+  <path fill="#261e39" d="M524 16h41v14h-41z"/>
+  <path fill="#191b20" d="M763 16h16v13h-16z"/>
+  <path fill="url(#violet)" d="M819 16h36v14h-36z"/>
+  <g text-anchor="middle" font-size="9.5" fill="#c6c6c9">
+    <text x="492" y="26">Home</text>
+    <text x="545" y="26" fill="white">Catalog</text>
+    <text x="585" y="26">TV</text>
+    <text x="624" y="26">Together</text>
+    <text x="667" y="26">More</text>
+    <text x="771" y="25" font-size="8">EN</text>
+    <text x="837" y="26" fill="#131020" font-weight="bold">Sign in</text>
+  </g>
+  <path fill="url(#hero)" d="M96 117h235v57H96z M94 189h206v18H94z"/>
+  <text x="95" y="169" font-size="66" font-weight="bold" letter-spacing="-3.5">Catalog</text>
+  <text x="96" y="201" font-size="12">Movies, series and cartoons.</text>
+  <path fill="#0a0e0d" d="M124 238h110v14H124z"/>
+  <text x="126" y="249" font-size="10.5" fill="#c6c8c8">Search by title...</text>
+  <path fill="url(#violet)" d="M389 237h39v16h-39z"/>
+  <text x="408" y="248" text-anchor="middle" font-size="9.5" fill="#120d1c" font-weight="bold">Search</text>
+  <path fill="#0e1210" d="M109 275h74v14h-74z"/>
+  <text x="112" y="285" font-size="9">Random pick</text>
+  <path fill="#28233b" d="M66 371h25v15H66z"/>
+  <path fill="#111612" d="M109 371h202v16H109z M646 371h86v16H646z"/>
+  <path fill="#272737" d="M794 371h45v16h-45z"/>
+  <g font-size="9.5" font-weight="bold" text-anchor="middle">
+    <text x="78" y="382">All</text>
+    <text x="131" y="382">Movies</text>
+    <text x="196" y="382">Series</text>
+    <text x="275" y="382">Cartoons</text>
+    <text x="683" y="382">Most popular</text>
+    <text x="816" y="382">Filters</text>
+  </g>
+  <path fill="#0b0f0e" d="M48 423h141v30H48z M791 435h62v14h-62z"/>
+  <text x="50" y="445" font-size="24" font-weight="bold" letter-spacing="-1">Popular</text>
+  <text x="850" y="445" text-anchor="end" font-size="8.5" fill="#c0c1c1">39 loaded</text>
+</svg>
