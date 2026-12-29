@@ -1733,6 +1733,7 @@ a.row:hover {
 }
 
 .language {
+  position:relative;
   display: grid;
   place-items: center;
   min-width: 42px;
@@ -1763,3 +1764,8 @@ header .profile { margin-left: 14px }
   header .profile { font-size: 0; padding: 8px; gap: 0 }
   header .profile svg { width: 20px; height: 20px }
 }
+
+.language select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px }
+.language:focus-within { outline:3px solid #ffce43; outline-offset:3px }
+:lang(uk) .rule select { font-size:15px }
+@media(max-width: 370px){ :lang(uk) .repeat-controls {font-size:13px} }
