@@ -508,3 +508,11 @@ dialog.immersive{width:100vw;height:100dvh;max-height:none;border-radius:0;overf
 @media (max-width:1050px) {
   .cinema-case .thumbs { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
+
+.kodik { --tint:#9578ec; --shade:#322374 }
+.kodik .cover .phone { right:4%; width:21%; bottom:8% }
+.kodik .browser { aspect-ratio:1.76; translate:0 -5% }
+.kodik .cover .media-count { left:12px; right:auto; bottom:7px }
+@media (hover:hover) {
+  .card.kodik:hover .browser { transform:translateX(-4%) scale(1.04) }
+}

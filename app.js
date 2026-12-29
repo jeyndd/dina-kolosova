@@ -995,7 +995,7 @@ function show(p){
   if(p.id==='roen' && location.hash==='#case-roen-portrait'){
     position=items.indexOf(media+'roen-3.webp')
   }
-  box.classList.toggle('cinema-case',p.id==='cinema')
+  box.classList.toggle('cinema-case',p.id==='cinema'||p.id==='kodik')
   $('#category').textContent=p.cat.split(' ').map(x=>u[x]).join('  /  ')
   $('#title').textContent=p.title
   $('#sub').textContent=p.sub
@@ -1003,7 +1003,7 @@ function show(p){
   for(const key of ['task','role','tools','solution','result']){
     if(!p[key])continue
     const term=document.createElement('dt'),desc=document.createElement('dd')
-    term.textContent=u[key];desc.textContent=p[key];$('dl').append(term,desc)
+    term.textContent=p.labels?.[key]||u[key];desc.textContent=p[key];$('dl').append(term,desc)
   }
   $('#demo').hidden=!p.demo
   if(p.demo){
