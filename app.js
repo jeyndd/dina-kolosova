@@ -922,6 +922,8 @@ function view(dir){
     if(item.formats){
       el.poster=src.replace('.mp4','-poster.webp')
       if(src.endsWith('-vertical.mp4'))el.dataset.portrait='true'
+    }else if(currentLang==='en'&&['pauza','kus','gong'].includes(item.id)){
+      el.poster=media+'en/'+item.id+'-poster.webp'
     }else if(item.count===1||item.id==='roen'||item.id==='basalt'||item.id==='selene')el.poster=media+item.id+'-0.webp'+(item.id==='selene'?'?v=2':'')
     el.setAttribute('aria-label',desc)
     if(['pulse','pauza','kus','gong'].includes(item.id))el.dataset.portrait='true'
