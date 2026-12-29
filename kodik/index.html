@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c0a38" />
+    <title>Кодик — программирование для детей 7–11 лет</title>
+    <meta
+      name="description"
+      content="Соберите программу из блоков, запустите ракету и познакомьтесь с циклами и условиями. Три игровых урока с лисёнком Коди."
+    />
+    <link rel="icon" href="assets/fox.svg" />
+    <link rel="preload" href="assets/hero.webp" as="image" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body id="top">
+    <aside class="promo">
+      <a href="#price"
+        ><i data-icon="gift"></i><b>Скидка 90% на первый урок!</b>
+        <span><s>990 ₽</s> <strong>99 ₽</strong></span
+        ><u>Забрать скидку</u><i data-icon="arrow"></i
+      ></a>
+      <button aria-label="Скрыть акцию" data-action="dismiss"><i data-icon="x"></i></button>
+    </aside>
+    <main>
+      <div class="space">
+        <header class="wrap">
+          <a class="brand" href="#top"
+            ><img src="assets/fox.svg" width="48" height="45" alt="" />Кодик</a
+          >
+          <nav id="links">
+            <a href="#course">Уроки</a><a href="#how">Как учимся</a><a href="#price">Стоимость</a
+            ><a href="#faq">Вопросы</a>
+          </nav>
+          <button class="profile" data-action="profile"><i data-icon="user"></i>Мой прогресс</button>
+          <button
+            id="menu"
+            data-action="menu"
+            aria-controls="links"
+            aria-expanded="false"
+            aria-label="Меню"
+          >
+            <i data-icon="menu"></i>
+          </button>
+        </header>
+        <section class="hero wrap">
+          <div class="art" aria-hidden="true">
+            <span class="code">&lt;/&gt;</span><span class="braces">{ }</span>
+            <span class="twinkle t1">✦</span><span class="twinkle t2">✦</span
+            ><span class="twinkle t3">✦</span>
+          </div>
+          <div class="copy">
+            <div class="age"><i data-icon="game"></i>Для детей 7–11 лет</div>
+            <h1>
+              Программирование<br /><em
+                >для детей<svg viewBox="0 0 300 15" preserveAspectRatio="none">
+                  <path
+                    d="M3 13Q139 -6 297 10Q180 4 3 13"
+                    fill="#ffaf26"
+                    stroke="#ffbd33"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                  /></svg
+              ></em>
+              <svg class="rays" viewBox="0 0 50 52">
+                <path
+                  d="M6 23 15 4M18 32 40 19M23 44 45 47"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </h1>
+            <p>
+              Вместе с лисёнком Коди ребёнок соберёт первую программу из блоков и отправит ракету в
+              космос.
+            </p>
+            <div class="hero-actions">
+              <a class="btn yellow" id="start" href="#lesson-1"
+                ><i data-icon="rocket"></i>Попробовать урок</a
+              >
+              <a class="watch" href="#how"
+                ><span><i data-icon="play"></i></span>Как это работает</a
+              >
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="wrap block" id="course">
+        <div class="heading">
+          <h2>
+            Программа курса <span class="spark" aria-hidden="true">✦<small>✦</small></span>
+          </h2>
+          <button class="meter" data-action="profile" aria-label="Посмотреть прогресс"></button>
+        </div>
+        <div class="cards"></div>
+      </section>
+      <section class="wrap block" id="how">
+        <div class="demo">
+          <div>
+            <h2>Как это работает?</h2>
+            <p>Коди летит за звездой. Одна команда «Вправо» передвигает ракету на одну клетку.</p>
+            <p>Выберите, сколько раз повторить команду, и запустите код. Попыток сколько угодно!</p>
+          </div>
+          <div class="sample">
+            <div class="track" aria-hidden="true"></div>
+            <div class="demo-controls">
+              <div class="stepper">
+                <button aria-label="Уменьшить" data-action="less">−</button><output>2</output
+                ><button aria-label="Увеличить" data-action="more">+</button>
+              </div>
+              <button class="btn yellow" data-action="try"><i data-icon="play"></i>Запустить</button>
+            </div>
+            <div class="sample-note" aria-live="polite">Вправо × 2</div>
+          </div>
+        </div>
+      </section>
+      <section id="price" class="wrap block">
+        <div class="offer">
+          <div>
+            <div class="sale"><i data-icon="gift"></i>Скидка 90%</div>
+            <h2>Первый урок за 99 ₽</h2>
+            <p>
+              Попробуйте вместе с ребёнком. За один урок он научится составлять команды по порядку и
+              построит маршрут до звезды.
+            </p>
+            <ul>
+              <li>Без подписки и автоплатежей</li>
+              <li>Подсказки на каждом шаге</li>
+              <li>Можно пройти повторно</li>
+            </ul>
+          </div>
+          <div class="ticket">
+            <h3>Старт ракеты</h3>
+            <div class="price"><s>990 ₽</s> 99 ₽</div>
+            <button class="btn purple" data-action="buy">Забрать скидку<i data-icon="arrow"></i></button>
+            <a href="#lesson-1">Попробовать бесплатно</a>
+          </div>
+        </div>
+      </section>
+      <section class="wrap block" id="faq">
+        <h2>Вопросы родителей</h2>
+        <details>
+          <summary>Нужно ли уметь программировать?</summary>
+          <p>
+            Начинаем с нуля. Ребёнок выбирает блоки со стрелками и видит, что делает каждая команда.
+            Печатать код и знать английский не нужно.
+          </p>
+        </details>
+        <details>
+          <summary>Сможет ли ребёнок заниматься сам?</summary>
+          <p>
+            Если ребёнок уже читает короткие инструкции, можно начать самостоятельно. В каждой задаче
+            есть подсказка. Младшим детям можно помочь прочитать первое задание.
+          </p>
+        </details>
+        <details>
+          <summary>На каком устройстве можно учиться?</summary>
+          <p>
+            На телефоне, планшете или компьютере в современном браузере. Все команды добавляются
+            нажатием. Скачивать приложения не нужно.
+          </p>
+        </details>
+        <details>
+          <summary>Как сохраняется прогресс?</summary>
+          <p>
+            После каждой решённой задачи мы отмечаем результат в этом браузере. Откройте «Мой прогресс»
+            на том же устройстве, чтобы продолжить. Если очистить данные сайта, результаты исчезнут.
+          </p>
+        </details>
+        <details>
+          <summary>Что входит в демоверсию?</summary>
+          <p>
+            Все три урока, девять игровых задач и диплом. Цены и оформление покупки показаны для примера.
+            Карта и регистрация не нужны.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"><img src="assets/fox.svg" alt="" width="42" height="40" />Кодик</a
+        ><span>Демоверсия для портфолио · Без реальных платежей</span><a href="#top">Наверх ↑</a>
+      </div>
+    </footer>
+    <dialog id="popup" aria-labelledby="dialog-title"></dialog>
+    <dialog id="lesson" aria-labelledby="lesson-title"></dialog>
+  </body>
+</html>
